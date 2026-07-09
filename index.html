@@ -1,0 +1,4754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cynomi Vendor Risk Assessment Tool</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #388bfd;
+    --accent-hover: #58a6ff;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #6e7681;
+    --success: #3fb950;
+    --danger: #f85149;
+    --warning: #d29922;
+    --card-hover: #1f2937;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  /* Layout */
+  .app { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+  .header {
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px; margin-bottom: 32px;
+  }
+  .header-logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #388bfd, #58a6ff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: white; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .header-title { font-size: 18px; font-weight: 600; color: var(--text); }
+  .header-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Landing */
+  .landing-heading { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+  .landing-sub { color: var(--text-muted); margin-bottom: 28px; font-size: 14px; }
+  .report-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+  }
+  @media (max-width: 620px) { .report-grid { grid-template-columns: 1fr; } }
+  .report-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    position: relative;
+  }
+  .report-card:hover {
+    border-color: var(--accent);
+    background: var(--card-hover);
+    transform: translateY(-1px);
+  }
+  .report-card.selected {
+    border-color: var(--accent);
+    background: rgba(56,139,253,0.08);
+  }
+  .report-card-icon {
+    width: 32px; height: 32px; border-radius: 6px;
+    background: rgba(56,139,253,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-bottom: 12px;
+  }
+  .report-card-name { font-size: 14px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  .report-card-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+  .report-card-badge {
+    position: absolute; top: 14px; right: 14px;
+    background: var(--accent); color: white;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+    padding: 2px 8px; border-radius: 20px;
+    display: none;
+  }
+  .report-card.selected .report-card-badge { display: block; }
+
+  /* Setup view */
+  .back-btn {
+    background: none; border: 1px solid var(--border); color: var(--text-muted);
+    padding: 6px 12px; border-radius: var(--radius); cursor: pointer;
+    font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+    margin-bottom: 24px; transition: color 0.15s, border-color 0.15s;
+  }
+  .back-btn:hover { color: var(--text); border-color: var(--text-muted); }
+  .setup-report-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(56,139,253,0.1); border: 1px solid rgba(56,139,253,0.3);
+    color: var(--accent-hover); border-radius: 20px;
+    padding: 4px 12px; font-size: 12px; font-weight: 500;
+    margin-bottom: 24px;
+  }
+  .field-label {
+    font-size: 13px; font-weight: 500; color: var(--text);
+    margin-bottom: 8px; display: block;
+  }
+  .field-hint { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+  .field-group { margin-bottom: 24px; }
+  .text-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .text-input:focus { border-color: var(--accent); }
+  .text-input::placeholder { color: var(--text-dim); }
+
+  /* Drop zone */
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    background: var(--surface);
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: rgba(56,139,253,0.05);
+  }
+  .dropzone-icon { font-size: 28px; margin-bottom: 10px; }
+  .dropzone-text { color: var(--text-muted); font-size: 13px; }
+  .dropzone-text strong { color: var(--accent-hover); }
+  .dropzone-hint { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+
+  /* File list */
+  .file-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .file-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .file-icon { font-size: 18px; flex-shrink: 0; }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-size { font-size: 11px; color: var(--text-dim); }
+  .file-status { font-size: 12px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
+  .status-ok { color: var(--success); }
+  .status-fail { color: var(--danger); }
+  .status-pending { color: var(--text-dim); }
+  .file-remove {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-dim); font-size: 16px; padding: 2px 6px;
+    border-radius: 4px; transition: color 0.15s;
+    flex-shrink: 0;
+  }
+  .file-remove:hover { color: var(--danger); }
+
+  /* Warning banner */
+  .warn-banner {
+    background: rgba(210,153,34,0.1); border: 1px solid rgba(210,153,34,0.35);
+    border-radius: var(--radius); padding: 10px 14px;
+    color: var(--warning); font-size: 12px; margin-top: 12px;
+    display: none;
+  }
+  .warn-banner.visible { display: block; }
+
+  /* Generate button */
+  .generate-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    padding: 12px 28px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .generate-btn:hover:not(:disabled) { background: var(--accent-hover); }
+  .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Loading */
+  .loading-wrap {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 300px; gap: 20px;
+  }
+  .spinner {
+    width: 44px; height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-status { font-size: 15px; color: var(--text-muted); }
+  .loading-sub { font-size: 12px; color: var(--text-dim); }
+
+  /* Results */
+  .results-header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 16px;
+    margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .results-title { font-size: 18px; font-weight: 600; }
+  .results-meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .results-actions { display: flex; gap: 10px; flex-shrink: 0; }
+  .btn-secondary {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: var(--radius);
+    padding: 8px 16px; font-size: 13px; cursor: pointer;
+    transition: background 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-primary {
+    background: var(--accent); border: none;
+    color: white; border-radius: var(--radius);
+    padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: background 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .markdown-preview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+  }
+  .markdown-preview h2 {
+    font-size: 16px; font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px; margin: 28px 0 16px;
+    color: var(--accent-hover);
+  }
+  .markdown-preview h2:first-child { margin-top: 0; }
+  .markdown-preview h3 {
+    font-size: 14px; font-weight: 600; margin: 20px 0 10px;
+    color: var(--text);
+  }
+  .markdown-preview p { margin-bottom: 8px; color: var(--text); }
+  .markdown-preview strong { color: var(--accent-hover); }
+  .markdown-preview hr {
+    border: none; border-top: 1px solid var(--border); margin: 20px 0;
+  }
+
+  /* Error */
+  .error-box {
+    background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.35);
+    border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px;
+  }
+  .error-box-title { font-size: 14px; font-weight: 600; color: var(--danger); margin-bottom: 6px; }
+  .error-box-msg { font-size: 13px; color: var(--text-muted); }
+  .retry-btn {
+    margin-top: 14px;
+    background: none; border: 1px solid var(--danger); color: var(--danger);
+    border-radius: var(--radius); padding: 8px 18px; font-size: 13px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .retry-btn:hover { background: rgba(248,81,73,0.1); }
+
+  /* Login overlay */
+  .login-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .login-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 40px 36px;
+    width: 100%; max-width: 380px;
+  }
+  .login-logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--accent); color: #fff;
+    font-size: 20px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20px;
+  }
+  .login-title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .login-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+  .login-field { margin-bottom: 14px; }
+  .login-field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+  .login-field input {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--text); font-size: 14px; padding: 9px 12px;
+    outline: none; transition: border-color 0.15s;
+  }
+  .login-field input:focus { border-color: var(--accent); }
+  .login-btn {
+    width: 100%; background: var(--accent); color: #fff;
+    border: none; border-radius: var(--radius);
+    padding: 10px; font-size: 14px; font-weight: 600;
+    cursor: pointer; margin-top: 8px; transition: background 0.15s;
+  }
+  .login-btn:hover:not(:disabled) { background: var(--accent-hover); }
+  .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .login-error { font-size: 13px; color: var(--danger); margin-top: 12px; min-height: 18px; }
+</style>
+</head>
+<body>
+
+<div id="login-overlay" class="login-overlay">
+  <div class="login-card">
+    <div class="login-logo">C</div>
+    <div class="login-title">Cynomi Vendor Risk Assessment</div>
+    <div class="login-sub">Sign in to continue</div>
+    <div class="login-field">
+      <label for="login-username">Username</label>
+      <input type="text" id="login-username" autocomplete="username" placeholder="username" />
+    </div>
+    <div class="login-field">
+      <label for="login-password">Password</label>
+      <input type="password" id="login-password" autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" onkeydown="if(event.key==='Enter')submitLogin()" />
+    </div>
+    <button class="login-btn" id="login-btn" onclick="submitLogin()">Sign In</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="header">
+    <div class="header-logo">C</div>
+    <div>
+      <div class="header-title">Cynomi Vendor Risk Assessment</div>
+      <div class="header-sub">AI-powered third-party security analysis</div>
+    </div>
+  </div>
+
+  <!-- LANDING VIEW -->
+  <div id="view-landing" class="view active">
+    <div class="landing-heading">Select Assessment Type</div>
+    <div class="landing-sub">Choose the report type that matches the vendor's profile and data handling practices.</div>
+    <div class="report-grid" id="report-grid"></div>
+  </div>
+
+  <!-- SETUP VIEW -->
+  <div id="view-setup" class="view">
+    <button class="back-btn" onclick="goBack()">&#8592; Back</button>
+    <div id="setup-report-label" class="setup-report-label">&#128737; <span id="setup-report-name"></span></div>
+    <div class="field-group">
+      <label class="field-label" for="vendor-input">Vendor Name <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="vendor-input" class="text-input" placeholder="e.g. Acme Corp" oninput="updateGenerateBtn()" />
+      <div class="field-hint">Enter the full legal or trading name of the vendor being assessed.</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Vendor Documents <span style="color:var(--danger)">*</span></label>
+      <div class="dropzone" id="dropzone"
+           onclick="document.getElementById('file-input').click()"
+           ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <div class="dropzone-icon">&#128193;</div>
+        <div class="dropzone-text"><strong>Click to browse</strong> or drag and drop files here</div>
+        <div class="dropzone-hint">PDF, DOCX, TXT &nbsp;—&nbsp; Security policies, SOC 2 reports, pen test summaries, certificates</div>
+      </div>
+      <input type="file" id="file-input" style="display:none" multiple accept=".pdf,.docx,.txt"
+             onchange="onFilesSelected(this.files)" />
+      <div class="file-list" id="file-list"></div>
+      <div class="warn-banner" id="warn-banner"></div>
+    </div>
+    <button class="generate-btn" id="generate-btn" onclick="generate()" disabled>
+      &#9889;&nbsp; Generate Assessment
+    </button>
+  </div>
+
+  <!-- LOADING VIEW -->
+  <div id="view-loading" class="view">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <div>
+        <div class="loading-status" id="loading-status">Extracting documents…</div>
+        <div class="loading-sub" id="loading-sub">This may take up to a minute.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS VIEW -->
+  <div id="view-results" class="view">
+    <div class="results-header">
+      <div>
+        <div class="results-title" id="results-title"></div>
+        <div class="results-meta" id="results-meta"></div>
+      </div>
+      <div class="results-actions">
+        <button class="btn-secondary" onclick="startOver()">&#8635;&nbsp;Start Over</button>
+        <button class="btn-primary" id="download-btn" onclick="downloadMd()">&#8595;&nbsp;Download .md</button>
+      </div>
+    </div>
+    <div id="error-area"></div>
+    <div class="markdown-preview" id="markdown-preview"></div>
+  </div>
+</div>
+
+<!-- External libs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+<script>
+// ============================================================
+// QUESTION BANKS (verbatim from spec)
+// ============================================================
+const QUESTION_BANKS = {
+  cardholder: `
+## Governance and Risk Management
+
+### 1. Is there a designated individual who is accountable for cybersecurity within your organization?
+
+This refers to a formally assigned role responsible for overseeing the organization's cybersecurity posture and related decisions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Does your organization's management define roles and responsibilities for information security-related issues?
+
+This includes assigning responsibility for decision-making, oversight, and execution of security-related tasks across relevant business units.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Does your organization have a set of documented cybersecurity policies?
+
+This refers to formally defined policies that establish expectations for protecting systems, data, and services across the organization.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization review and approve its cybersecurity policies on an annual base?
+
+This refers to a formal process by which cybersecurity policies are evaluated and approved by responsible parties to ensure continued relevance and effectiveness.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Does your organization develop and follow a prioritized cybersecurity plan?
+
+This refers to the creation and execution of a structured plan that ranks cybersecurity activities based on risk, impact, or business relevance.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Has your organization established a cyber security risk management model?
+
+Risk management refers to identifying, prioritizing, mitigating, and monitoring risks that could affect business operations or lead to compliance violations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 7. Does your organization perform an annual risk assessment?
+
+A recurring risk assessment helps identify and evaluate evolving threats, vulnerabilities, and business impacts in a structured and timely manner.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 8. Does your organization maintain a risk remediation plan for all relevant risks and track its execution?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 9. Has your organization established effective methods for sharing cybersecurity information with relevant internal and external parties?
+
+Communication methods may include email, intranet portals, team meetings, company newsletters, internal social media, or training sessions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Are all third-parties obligated to notify the company in case of newly found security vulnerabilities or infrastructure breach?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Have you established clear requirements for how service providers must handle personal data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 12. Do you currently hold any valid third-party security certifications or attestations for the following frameworks?
+
+Holding valid, recognized security certifications or attestations demonstrates alignment with industry best practices and provides assurance about an organization’s security posture. Documentation can be uploaded to support selected certifications or attestations.
+
+Type: Multi
+
+- A - ISO 27001
+- B - PCI-DSS
+- C - HIPPA
+- D - SOC 2
+- E - GDPR
+- F - NIS 2
+- G- None
+
+### 13. Are individuals responsible for managing personal data clearly identified and documented?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 14. Is there a process in place to map the regulations or compliances that apply to the data your organization collects?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 15. Do you maintain documentation for any obligations regarding personal data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 16. Do you process personal data in compliance with the relevant legal/regulatory requirements?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## People and Processes
+
+### 1. Is there a user policy in place that outlines cybersecurity responsibilities and expectations?
+
+This policy should be legally and properly incorporated into the employment contracts of all personnel.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. How does your organization raise employees' cybersecurity awareness?
+
+Cybersecurity awareness efforts may include training programs, simulated attacks, incident response guidance, and acknowledgment of security policies.
+
+Type: Multi
+
+- A - Employees receive awareness training and updates
+- B - Employees are trained to detect and report incidents
+- C - Employees undertake attack simulation exercises
+- D - Training data is collected and stored
+- E - All employees have signed the company's cybersecurity policy
+- F - None of the listed options
+- G - I don't know
+- H - N/A
+
+### 3. Do you include the collection of personal data in employee awareness training?
+
+Training may include how to identify personal data, collect it lawfully, limit unnecessary data collection, and communicate collection practices transparently.
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization have specific, role-based cybersecurity awareness training for any of the following groups?
+
+Role-based training should be tailored to the unique responsibilities and risks associated with each group listed.
+
+Type: Multi
+
+- A - Cybersecurity personnel & users with administrative access privileges
+- B - Management personnel
+- C - Software developers
+- D - Physical security personnel
+- E - None of the listed options
+- F - I don't know
+- G - N/A
+
+### 5. Does your organization conduct training for personnel and relevant stakeholders in their contingency roles and responsibilities?
+
+Contingency training ensures that individuals understand their responsibilities during a disruption and are prepared to perform their assigned roles to support continuity and recovery efforts.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/**A**
+
+### 6. Does HR notify IT when an employee is terminated so that access can be revoked?
+
+This refers to coordination between HR and IT to ensure access removal upon employment termination.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+
+
+## Identity and Access Management
+
+### 1. Does your organization enforce Multi-Factor Authentication (MFA) for all external access to assets and services?
+
+Assets may include email accounts, web applications, SaaS platforms, and internet-facing servers that store or process company data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Is Multi-Factor Authentication (MFA) implemented for all privileged accounts in Active Directory?
+
+Privileged accounts in Active Directory should be protected by MFA to reduce the risk of unauthorized access and comply with strong authentication requirements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Do you enforce your organization's password policy across all company-managed assets?
+
+Company assets include laptops, servers, mobile devices, applications, and any systems requiring user authentication.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. By what means can user accounts remotely access your organization's network?
+
+This refers to the technical mechanisms used to enable remote connectivity, such as remote desktop services, VPN solutions, or access controls like multi-factor authentication.
+
+Type: Multi
+
+- A - Using externally exposed Windows Remote Desktop (RDP)
+- B - Using a VPN or a solution that employs a VPN
+- C - Using two factor authentication
+- D - I don't know
+- E - None of the listed options
+- F - N/A
+
+### 5. By what means can your organization's network be remotely connected to user accounts?
+
+Type: Multi
+
+- A - Using externally exposed Windows Remote Desktop (RDP)
+- B - Using a VPN or a solution that employs a VPN
+- C - Using Multi factor authentication
+- D - I don't know
+- E - None of the listed options
+- F - N/A
+
+
+
+## Asset and Data Management
+
+### 1. Does your organization map critical processes and the assets that support them?
+
+Mapping critical processes and their supporting assets helps identify the essential components needed to maintain business operations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 2. Are your organization’s assets identified and inventoried?
+
+Asset identification and inventory involves maintaining an up-to-date record of all assets that support information processing, including hardware, software, data, and people.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Are your organization’s assets handled securely?
+
+Secure asset handling includes procedures for managing, tracking, and disposing of hardware, software, and removable media to prevent unauthorized access or loss of sensitive information.
+
+Type: Multi
+
+- A - Procedures for handling assets are well defined and documented
+- B - Unauthorized hardware and software assets are removed
+- C - Assets leaving company premises are tracked and protected
+- D - Obsolete software is handled
+- E - Obsolete hardware is handled
+- F - Safeguard removable media containing sensitive information and encrypt its data
+- G - I don't know
+- H - None of the listed options
+- J - N/A
+
+### 4. What processes does your organization use to protect sensitive data?
+
+Sensitive data should be protected through appropriate technical and organizational measures to reduce the risk of unauthorized access, disclosure, or loss.
+
+Type: Multi
+
+- A - Discovery and classification
+- B - Information labeling protocols
+- C - Access limitation to network folders and shared resources
+- D - Access limitation to specific user groups
+- E - Prohibiting file sharing from company workstation
+- F - Restricting outgoing and incoming data
+- G - Signing confidentiality and nondisclosure agreements
+- H - Restricting the use of removable storage devices in external systems
+- I - Limit and manage the publishing of information to the public
+- J - I don't know
+- K - None of the listed options
+- L - N/A
+
+### 5. Does your organization maintain an inventory of all third-parties and the information regarding their access to company systems or data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Protection
+
+### 1. Are internet-facing firewall used to protect your organization's on-premises networks?
+
+This refers to the use of perimeter firewalls to filter and control inbound and outbound traffic between internal networks and the internet.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Please select all network devices protection methods used by your company **at your hosted network.**
+
+Network devices include for example firewalls and switches
+
+Type: Multi
+
+- A - Only necessary ports are exposed
+- B - Firewalls are hardened
+- C - Regular patching
+- D - Firewall logs are stored in a different network segment
+- E - High-severity firewall alerts are monitored
+- F - Hardware is securely stored, physically accessible only to authorized personnel
+- G - Logs are continuously monitored
+- H - I don't know
+- I - None of the options listed
+- J - N/A
+
+### 3. How does your organization secure your Wi-Fi access?
+
+This refers to the application of physical, configuration, and encryption controls that reduce the risk of unauthorized access to the wireless network.
+
+Type: Multi
+
+- A - The Wi-Fi router is physically located at a secure location
+- B - The default login and password have been changed
+- C - The default network name (SSID) has been changed
+- D - Firmware is updated regularly
+- E - Only WPA2/3 encryption is used
+- F - An internal firewall is activated
+- G - WPS and DHCP are disabled
+- H - User authentication is required to access the Wi-Fi network
+- I - I don't know
+- J - None of the listed options
+- K - N/A
+
+### 4. Which of the following tools and techniques are implemented to protect your organization’s on-premises servers?
+
+This refers to security controls applied at the server level to reduce the risk of compromise, unauthorized access, or service disruption.
+
+Type: Multi
+
+- A - Antivirus and/or antimalware protection
+- B - Advanced Endpoint Protection (EDR)
+- C - Periodic OS patching for OS supported servers
+- D - Periodic application patching
+- E - Account default credentials are modified
+- F - Disabling of unnecessary services
+- G - User lockout after several failed login attempts
+- H - Strong password access protection
+- I - Limited access for admins only
+- J - Server communication protection
+- K - Host-based firewall
+- L - Disable autorun and autoplay services
+- M - Anti-malware scanning of connected removable media
+- N - Only approved software is installed
+- O - I don't know
+- P - None of the listed options
+- Q - N/A
+
+### 5. Which security controls are used to protect your organization's workstations?
+
+Type: Multi
+
+- A - Up-To-Date AntiMalware (AntiVirus)
+- B - A workstation firewall
+- C - A workstation inactivity logout
+- D - Advanced endpoint protection
+- E - Automatic OS updates
+- F - I don't know
+- G - N/A
+
+### 6. What measures are taken to protect mobile devices with access to company data?
+
+Such measures may include identification and authentication, configuration management, and the implementation of mandatory protective software.
+
+Type: Multi
+
+- A - Applying security measures on mobile devices
+- B - Secure workspace for work-related applications on mobile devices
+- C - I don't know
+- D - None of the listed options
+- E - N/A
+
+### 7. Does your organization enforce a remote wipe capability for lost or stolen devices, or when employees leave the organization?
+
+Remote wipe capabilities enable the organization to delete sensitive data from devices to reduce the risk of unauthorized access if the device is lost, stolen, or no longer in use due to employee offboarding.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 8. Which of the following incoming email configurations are applied to the email service?
+
+Type: Multi
+
+- A - Anti-spam
+- B - Anti-malware
+- C - Check for spoofing protection - DMARC/DKIM/SPF
+- D - I don't know
+- E - None of the options listed
+- F - N/A
+
+### 9. Does your organization comply with a key management policy?
+
+A key management policy outlines the lifecycle processes for cryptographic keys, including generation, distribution, storage, rotation, and destruction, to ensure proper protection and usage.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Does your organization generate its own cryptographic keys?
+
+Key generation may be handled internally by the organization or externally by trusted third parties, depending on risk, control, and regulatory requirements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Which measures are implemented to control physical access to your organization's premises?
+
+Physical access control measures protect your organization’s facilities by restricting and monitoring who can enter, especially into sensitive or secure areas.
+
+Type: Multi
+
+- A - An up-to-date list of individuals authorized to enter your premises
+- B - Physical access controls at all entrance points
+- C - All visitors are recorded upon entry
+- D - Secure areas are protected
+- E - Delivery and loading area protection
+- F - Surveillance systems are physically secure and part of a segregated network
+- G - Visitors deposit personal devices before entering secure areas
+
+
+
+## Detection and Response
+
+### 1. Do you log all remote access to company assets?
+
+These logs can help to detect abnormal remote-user behaviour.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Does your organization use a SIEM or any other centralized log monitoring solution?
+
+This refers to the use of software platforms that aggregate and analyze log data from multiple sources to support security monitoring and incident detection.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 3. What tools and procedures are applied to detect unauthorized access attempts to your organization’s assets and resources?
+
+Assets may include data folders, email accounts, applications, and other systems containing business or personal information.
+
+Type: Multi
+
+- A - Account lock following consecutive, invalid login attempts
+- B - Idle remote sessions are terminated after a defined period of inactivity
+- C - Access to information and application functions is restricted
+- D - The use of utility programs with system-overriding and application-control capabilities is restricted
+- E - I don't know
+- F - None of these listed options
+- G - N/A
+
+### 4. How do you respond to software vulnerabilities?
+
+This includes activities to detect, evaluate, communicate, and resolve software vulnerabilities throughout the development and operational lifecycle.
+
+Type: Multi
+
+- A - Identify and address vulnerabilities on an ongoing basis
+- B - Analyze vulnerabilities to identify their root cause
+- C - Assess, prioritize, and remediate vulnerabilities
+- D - Manage vulnerability disclosure policy
+- E - I don't know
+- F - None of the listed options
+- G - N/A
+
+### 5. Does your organization have a vulnerability management program?
+
+Vulnerability management comprises: the **documenting** of vulnerabilities, **prioritizing** them by severity, and undertaking **remediation** efforts in alignment with the plan.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. What type of penetration testing does your organization conduct?
+
+Where a vulnerability scan is an automated, high-level test that looks for and reports potential vulnerabilities, a penetration test is a detailed hands-on security test by a real person that tries to detect and exploit weaknesses in your system.
+
+Type: Multi
+
+- A - External PT
+- B - Internal PT
+- C - Business-critical web applications PT
+- D - Security devices PT
+- E - I don't know
+- F - None of the listed options
+- G - N/A
+
+### 7. Which tools and procedures does your organization use to prepare for a cybersecurity incident?
+
+Preparation includes documented plans, assigned roles, technical inventories, or other measures that support readiness before an incident occurs.
+
+Type: Multi
+
+- A - An incident response plan
+- B - Incident response practice sessions
+- C - Predefined incident response roles within the company
+- D - Engagement of a third-party IR team
+- E - Employee incident awareness training
+- F - Management commitment to the company's IR plan
+- G - Documented network topology and asset inventory
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+
+
+## Resilience
+
+### 1. Does the backup process include routinely backing up company servers, including configuration and data from on-premises and cloud servers?
+
+Servers may include virtual or physical infrastructure used for hosting applications, storing data, or supporting internal operations, whether deployed on-premises or via cloud services.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - The company doesn't use servers
+- D - I don't know
+
+### 2. Does your organization maintain a separate offline storage for data backup?
+
+Offline backup storage refers to data backups that are kept disconnected from the company’s daily-use network, except for short periods during the backup process. This reduces the risk of data loss from ransomware or other cyberattacks.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+### 3. Does your organization perform periodic recovery tests?
+
+Recovery tests validate the organization’s ability to restore systems and data effectively and within required timeframes, ensuring readiness for real-world disruptions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+## PCI policies/processes
+
+### 1. Does your organization manage, document and maintain policies, processes, and procedures specifically around PCI and cardholder data?
+
+Policies, processes, and procedures should be defined and maintained to ensure proper handling, protection, and compliance for environments that process, store, or transmit cardholder data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Does your organization maintain an up-to-date inventory summarizing the scope of their cardholder environment, including all systems that connect directly or indirectly to cardholder data?
+
+A current inventory should include systems, assets, and network segments involved in storing, processing, or transmitting cardholder data, including those indirectly connected
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Does your organization perform risk analysis and management of the cardholder data environment?
+
+This includes identifying threats and vulnerabilities, evaluating potential impacts, and applying appropriate measures to reduce risks to systems that store, process, or transmit cardholder data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Are any extra security controls applied to computers and devices that can connect to the cardholder network as well as other, untrusted networks (e.g.: the internet)?
+
+Additional security controls may include network segmentation, strict access controls, host-based firewalls, or endpoint detection and response (EDR) to reduce the risk of exposing the cardholder environment to untrusted networks.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Is Multi-Factor Authentication (MFA) required to access all systems within the cardholder data environment?
+
+MFA helps protect systems that store, process, or transmit cardholder data by requiring more than one form of authentication before granting access.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Are account numbers encrypted prior to and wherever they are stored?
+
+Account numbers refer to cardholder data that must be protected using strong encryption methods during storage, in accordance with PCI DSS requirements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 7. Is the card number masked whenever and wherever it is displayed to any user?
+
+Masking means only showing the last few digits (typically the last 4) of the card number, preventing exposure of full cardholder data to unauthorized individuals.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 8. Does your organization store any cardholder data beyond the retention requirements?
+
+Retention requirements refer to the maximum duration cardholder data may be stored to meet business or regulatory needs. Storing data beyond this period increases the risk of unauthorized access or non-compliance.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 9. Are all devices that accept card taps, swipes, or imprints secured from tampering?
+
+Devices that capture payment card data (e.g., POS terminals, card readers) should be secured to prevent skimming, tampering, or substitution with rogue devices.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Do your website’s payment pages include anti-skimming measures?
+
+Anti-skimming measures may include JavaScript integrity checks, Content Security Policy (CSP), and other methods to detect or block malicious code from intercepting payment card data entered by users.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Sensitive Data Management
+
+### 1. Is personal data inventoried within your organization?
+
+An inventory of personal data supports compliance, risk management, and transparency by identifying data sources, storage locations, access permissions, and processing activities.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Does your organization classify personal data according to sensitivity and data types?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Is there a mapping of data flows that includes the processing activities?
+
+Data flow mapping involves identifying how personal data moves through your organization - where it originates, how it is processed, stored, shared, and ultimately disposed of - to ensure transparency and compliance with privacy obligations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. What tools does your organization use to protect sensitive data?
+
+Technical tools should be used to safeguard sensitive data against unauthorized access, loss, or disclosure throughout its lifecycle.
+
+Type: Multi
+
+- A - Network segmentation for sensitive data
+- B - Encryption of data communication (in transit)
+- C - Encryption of databases and repositories (at rest)
+- D - Data Leak Prevention (DLP)
+- E - Logging and monitoring of data transactions
+- F- Sensitive logs access restriction
+- G - Encryption of data that is saved on removable media
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+### 5. Do you collect only the minimum necessary personal data required for your organization's operations?
+
+Data minimization means collecting only the personal information needed for a specific, clearly defined purpose, and avoiding excessive or irrelevant data collection.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Can your organization de-identify or anonymize personal data when required?
+
+This refers to methods that remove or mask identifiable information so that individuals cannot be directly or indirectly identified from the data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 7. Is internal use of personal data restricted?
+
+This means personal data is not freely accessible across the organization and is only used for legitimate business needs by individuals with appropriate access rights.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 8. Are inaccuracies in personal data identified and corrected during collection, use, or processing?
+
+This refers to ensuring personal data is validated and corrected at every relevant point in its lifecycle to maintain integrity and reliability.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 9. Is personal data reviewed and validated for accuracy throughout all stages of processing?
+
+This refers to ensuring that personal data is complete, current, and correct during collection, storage, usage, and sharing.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Is personal data kept only for as long as it is needed?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Does your organization comply with regulated data retention and deletion policies based on applicable legal or contractual requirements?
+
+These policies govern how long data is retained and the method by which it is securely deleted, depending on relevant laws, regulations, or contractual obligations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 12. Is personal data stored and processed exclusively in geographic regions permitted by applicable laws or contractual obligations?
+
+This includes ensuring data residency and transfer restrictions are met, such as limiting storage to specific countries or regions based on privacy regulations or customer agreements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 13. Can personal data be exported outside your organization or to external systems or locations?
+
+This refers to the ability to extract personal data from internal systems, whether manually or automatically, for purposes such as sharing with third parties, backups, or analysis.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Personal Data Use
+
+### 1. Do users need to provide permission before their personal data is used by your organization?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Are disclosures of personal information documented and communicated to the data subject?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Can users choose whether or not to give their permission for their personal information to be used?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Can people withdraw their permission for their personal data to be used?
+
+Withdrawal of consent must be as easy as giving it and should not negatively affect the individual. Systems should support timely and complete revocation of use.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Can users choose not to have their personal data sold?
+
+This refers to giving users the ability to opt out of the sale of their personal information, typically through a clear and accessible mechanism.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Can individuals request to erase their personal data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Generative AI Use
+
+### 1. Does your organization keep an inventory of all generative AI tools currently in use?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Are employees required to receive approval before using any AI tools or platforms?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Are AI security and privacy controls included in the company's cybersecurity program?
+
+Type: Single
+
+Cybersecurity controls for AI systems should be implemented to protect data and ensure the integrity of AI models and processes.
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization prevent employees from entering sensitive or private data into consumer generative AI products?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Does your organization educate employees about approved AI tools and the dangers of unapproved or malicious AI tools?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+---`,
+  sensitive: `
+## Governance and Risk Management
+
+### 1. Is there a designated individual who is accountable for cybersecurity within your organization?
+
+This refers to a formally assigned role responsible for overseeing the organization's cybersecurity posture and related decisions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Does your organization's management define roles and responsibilities for information security-related issues?
+
+This includes assigning responsibility for decision-making, oversight, and execution of security-related tasks across relevant business units.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Does your organization have a set of documented cybersecurity policies?
+
+This refers to formally defined policies that establish expectations for protecting systems, data, and services across the organization.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization review and approve its cybersecurity policies on an annual base?
+
+This refers to a formal process by which cybersecurity policies are evaluated and approved by responsible parties to ensure continued relevance and effectiveness.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Does your organization develop and follow a prioritized cybersecurity plan?
+
+This refers to the creation and execution of a structured plan that ranks cybersecurity activities based on risk, impact, or business relevance.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Has your organization established a cyber security risk management model?
+
+Risk management refers to identifying, prioritizing, mitigating, and monitoring risks that could affect business operations or lead to compliance violations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 7. Does your organization perform an annual risk assessment?
+
+A recurring risk assessment helps identify and evaluate evolving threats, vulnerabilities, and business impacts in a structured and timely manner.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 8. Does your organization maintain a risk remediation plan for all relevant risks and track its execution?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 9. Has your organization established effective methods for sharing cybersecurity information with relevant internal and external parties?
+
+Communication methods may include email, intranet portals, team meetings, company newsletters, internal social media, or training sessions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Are all third-parties obligated to notify the company in case of newly found security vulnerabilities or infrastructure breach?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Have you established clear requirements for how service providers must handle personal data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 12. Do you currently hold any valid third-party security certifications or attestations for the following frameworks?
+
+Holding valid, recognized security certifications or attestations demonstrates alignment with industry best practices and provides assurance about an organization’s security posture. Documentation can be uploaded to support selected certifications or attestations.
+
+Type: Multi
+
+- A - ISO 27001
+- B - PCI-DSS
+- C - HIPPA
+- D - SOC 2
+- E - GDPR
+- F - NIS 2
+- G- None
+
+### 13. Are individuals responsible for managing personal data clearly identified and documented?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 14. Is there a process in place to map the regulations or compliances that apply to the data your organization collects?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 15. Do you maintain documentation for any obligations regarding personal data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 16. Do you process personal data in compliance with the relevant legal/regulatory requirements?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## People and Processes
+
+### 1. Is there a user policy in place that outlines cybersecurity responsibilities and expectations?
+
+This policy should be legally and properly incorporated into the employment contracts of all personnel.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. How does your organization raise employees' cybersecurity awareness?
+
+Cybersecurity awareness efforts may include training programs, simulated attacks, incident response guidance, and acknowledgment of security policies.
+
+Type: Multi
+
+- A - Employees receive awareness training and updates
+- B - Employees are trained to detect and report incidents
+- C - Employees undertake attack simulation exercises
+- D - Training data is collected and stored
+- E - All employees have signed the company's cybersecurity policy
+- F - None of the listed options
+- G - I don't know
+- H - N/A
+
+### 3. Do you include the collection of personal data in employee awareness training?
+
+Training may include how to identify personal data, collect it lawfully, limit unnecessary data collection, and communicate collection practices transparently.
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization have specific, role-based cybersecurity awareness training for any of the following groups?
+
+Role-based training should be tailored to the unique responsibilities and risks associated with each group listed.
+
+Type: Multi
+
+- A - Cybersecurity personnel & users with administrative access privileges
+- B - Management personnel
+- C - Software developers
+- D - Physical security personnel
+- E - None of the listed options
+- F - I don't know
+- G - N/A
+
+### 5. Does your organization conduct training for personnel and relevant stakeholders in their contingency roles and responsibilities?
+
+Contingency training ensures that individuals understand their responsibilities during a disruption and are prepared to perform their assigned roles to support continuity and recovery efforts.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/**A**
+
+### 6. Does HR notify IT when an employee is terminated so that access can be revoked?
+
+This refers to coordination between HR and IT to ensure access removal upon employment termination.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+
+
+## Identity and Access Management
+
+### 1. Does your organization enforce Multi-Factor Authentication (MFA) for all external access to assets and services?
+
+Assets may include email accounts, web applications, SaaS platforms, and internet-facing servers that store or process company data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Is Multi-Factor Authentication (MFA) implemented for all privileged accounts in Active Directory?
+
+Privileged accounts in Active Directory should be protected by MFA to reduce the risk of unauthorized access and comply with strong authentication requirements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Do you enforce your organization's password policy across all company-managed assets?
+
+Company assets include laptops, servers, mobile devices, applications, and any systems requiring user authentication.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. By what means can user accounts remotely access your organization's network?
+
+This refers to the technical mechanisms used to enable remote connectivity, such as remote desktop services, VPN solutions, or access controls like multi-factor authentication.
+
+Type: Multi
+
+- A - Using externally exposed Windows Remote Desktop (RDP)
+- B - Using a VPN or a solution that employs a VPN
+- C - Using two factor authentication
+- D - I don't know
+- E - None of the listed options
+- F - N/A
+
+### 5. By what means can your organization's network be remotely connected to user accounts?
+
+Type: Multi
+
+- A - Using externally exposed Windows Remote Desktop (RDP)
+- B - Using a VPN or a solution that employs a VPN
+- C - Using Multi factor authentication
+- D - I don't know
+- E - None of the listed options
+- F - N/A
+
+
+
+## Asset and Data Management
+
+### 1. Does your organization map critical processes and the assets that support them?
+
+Mapping critical processes and their supporting assets helps identify the essential components needed to maintain business operations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 2. Are your organization’s assets identified and inventoried?
+
+Asset identification and inventory involves maintaining an up-to-date record of all assets that support information processing, including hardware, software, data, and people.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Are your organization’s assets handled securely?
+
+Secure asset handling includes procedures for managing, tracking, and disposing of hardware, software, and removable media to prevent unauthorized access or loss of sensitive information.
+
+Type: Multi
+
+- A - Procedures for handling assets are well defined and documented
+- B - Unauthorized hardware and software assets are removed
+- C - Assets leaving company premises are tracked and protected
+- D - Obsolete software is handled
+- E - Obsolete hardware is handled
+- F - Safeguard removable media containing sensitive information and encrypt its data
+- G - I don't know
+- H - None of the listed options
+- J - N/A
+
+### 4. What processes does your organization use to protect sensitive data?
+
+Sensitive data should be protected through appropriate technical and organizational measures to reduce the risk of unauthorized access, disclosure, or loss.
+
+Type: Multi
+
+- A - Discovery and classification
+- B - Information labeling protocols
+- C - Access limitation to network folders and shared resources
+- D - Access limitation to specific user groups
+- E - Prohibiting file sharing from company workstation
+- F - Restricting outgoing and incoming data
+- G - Signing confidentiality and nondisclosure agreements
+- H - Restricting the use of removable storage devices in external systems
+- I - Limit and manage the publishing of information to the public
+- J - I don't know
+- K - None of the listed options
+- L - N/A
+
+### 5. Does your organization maintain an inventory of all third-parties and the information regarding their access to company systems or data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Protection
+
+### 1. Are internet-facing firewall used to protect your organization's on-premises networks?
+
+This refers to the use of perimeter firewalls to filter and control inbound and outbound traffic between internal networks and the internet.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Please select all network devices protection methods used by your company **at your hosted network.**
+
+Network devices include for example firewalls and switches
+
+Type: Multi
+
+- A - Only necessary ports are exposed
+- B - Firewalls are hardened
+- C - Regular patching
+- D - Firewall logs are stored in a different network segment
+- E - High-severity firewall alerts are monitored
+- F - Hardware is securely stored, physically accessible only to authorized personnel
+- G - Logs are continuously monitored
+- H - I don't know
+- I - None of the options listed
+- J - N/A
+
+### 3. How does your organization secure your Wi-Fi access?
+
+This refers to the application of physical, configuration, and encryption controls that reduce the risk of unauthorized access to the wireless network.
+
+Type: Multi
+
+- A - The Wi-Fi router is physically located at a secure location
+- B - The default login and password have been changed
+- C - The default network name (SSID) has been changed
+- D - Firmware is updated regularly
+- E - Only WPA2/3 encryption is used
+- F - An internal firewall is activated
+- G - WPS and DHCP are disabled
+- H - User authentication is required to access the Wi-Fi network
+- I - I don't know
+- J - None of the listed options
+- K - N/A
+
+### 4. Which of the following tools and techniques are implemented to protect your organization’s on-premises servers?
+
+This refers to security controls applied at the server level to reduce the risk of compromise, unauthorized access, or service disruption.
+
+Type: Multi
+
+- A - Antivirus and/or antimalware protection
+- B - Advanced Endpoint Protection (EDR)
+- C - Periodic OS patching for OS supported servers
+- D - Periodic application patching
+- E - Account default credentials are modified
+- F - Disabling of unnecessary services
+- G - User lockout after several failed login attempts
+- H - Strong password access protection
+- I - Limited access for admins only
+- J - Server communication protection
+- K - Host-based firewall
+- L - Disable autorun and autoplay services
+- M - Anti-malware scanning of connected removable media
+- N - Only approved software is installed
+- O - I don't know
+- P - None of the listed options
+- Q - N/A
+
+### 5. Which security controls are used to protect your organization's workstations?
+
+Type: Multi
+
+- A - Up-To-Date AntiMalware (AntiVirus)
+- B - A workstation firewall
+- C - A workstation inactivity logout
+- D - Advanced endpoint protection
+- E - Automatic OS updates
+- F - I don't know
+- G - N/A
+
+### 6. What measures are taken to protect mobile devices with access to company data?
+
+Such measures may include identification and authentication, configuration management, and the implementation of mandatory protective software.
+
+Type: Multi
+
+- A - Applying security measures on mobile devices
+- B - Secure workspace for work-related applications on mobile devices
+- C - I don't know
+- D - None of the listed options
+- E - N/A
+
+### 7. Does your organization enforce a remote wipe capability for lost or stolen devices, or when employees leave the organization?
+
+Remote wipe capabilities enable the organization to delete sensitive data from devices to reduce the risk of unauthorized access if the device is lost, stolen, or no longer in use due to employee offboarding.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 8. Which of the following incoming email configurations are applied to the email service?
+
+Type: Multi
+
+- A - Anti-spam
+- B - Anti-malware
+- C - Check for spoofing protection - DMARC/DKIM/SPF
+- D - I don't know
+- E - None of the options listed
+- F - N/A
+
+### 9. Does your organization comply with a key management policy?
+
+A key management policy outlines the lifecycle processes for cryptographic keys, including generation, distribution, storage, rotation, and destruction, to ensure proper protection and usage.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Does your organization generate its own cryptographic keys?
+
+Key generation may be handled internally by the organization or externally by trusted third parties, depending on risk, control, and regulatory requirements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Which measures are implemented to control physical access to your organization's premises?
+
+Physical access control measures protect your organization’s facilities by restricting and monitoring who can enter, especially into sensitive or secure areas.
+
+Type: Multi
+
+- A - An up-to-date list of individuals authorized to enter your premises
+- B - Physical access controls at all entrance points
+- C - All visitors are recorded upon entry
+- D - Secure areas are protected
+- E - Delivery and loading area protection
+- F - Surveillance systems are physically secure and part of a segregated network
+- G - Visitors deposit personal devices before entering secure areas
+
+
+
+## Detection and Response
+
+### 1. Do you log all remote access to company assets?
+
+These logs can help to detect abnormal remote-user behaviour.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Does your organization use a SIEM or any other centralized log monitoring solution?
+
+This refers to the use of software platforms that aggregate and analyze log data from multiple sources to support security monitoring and incident detection.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 3. What tools and procedures are applied to detect unauthorized access attempts to your organization’s assets and resources?
+
+Assets may include data folders, email accounts, applications, and other systems containing business or personal information.
+
+Type: Multi
+
+- A - Account lock following consecutive, invalid login attempts
+- B - Idle remote sessions are terminated after a defined period of inactivity
+- C - Access to information and application functions is restricted
+- D - The use of utility programs with system-overriding and application-control capabilities is restricted
+- E - I don't know
+- F - None of these listed options
+- G - N/A
+
+### 4. How do you respond to software vulnerabilities?
+
+This includes activities to detect, evaluate, communicate, and resolve software vulnerabilities throughout the development and operational lifecycle.
+
+Type: Multi
+
+- A - Identify and address vulnerabilities on an ongoing basis
+- B - Analyze vulnerabilities to identify their root cause
+- C - Assess, prioritize, and remediate vulnerabilities
+- D - Manage vulnerability disclosure policy
+- E - I don't know
+- F - None of the listed options
+- G - N/A
+
+### 5. Does your organization have a vulnerability management program?
+
+Vulnerability management comprises: the **documenting** of vulnerabilities, **prioritizing** them by severity, and undertaking **remediation** efforts in alignment with the plan.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. What type of penetration testing does your organization conduct?
+
+Where a vulnerability scan is an automated, high-level test that looks for and reports potential vulnerabilities, a penetration test is a detailed hands-on security test by a real person that tries to detect and exploit weaknesses in your system.
+
+Type: Multi
+
+- A - External PT
+- B - Internal PT
+- C - Business-critical web applications PT
+- D - Security devices PT
+- E - I don't know
+- F - None of the listed options
+- G - N/A
+
+### 7. Which tools and procedures does your organization use to prepare for a cybersecurity incident?
+
+Preparation includes documented plans, assigned roles, technical inventories, or other measures that support readiness before an incident occurs.
+
+Type: Multi
+
+- A - An incident response plan
+- B - Incident response practice sessions
+- C - Predefined incident response roles within the company
+- D - Engagement of a third-party IR team
+- E - Employee incident awareness training
+- F - Management commitment to the company's IR plan
+- G - Documented network topology and asset inventory
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+
+
+## Resilience
+
+### 1. Does the backup process include routinely backing up company servers, including configuration and data from on-premises and cloud servers?
+
+Servers may include virtual or physical infrastructure used for hosting applications, storing data, or supporting internal operations, whether deployed on-premises or via cloud services.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - The company doesn't use servers
+- D - I don't know
+
+### 2. Does your organization maintain a separate offline storage for data backup?
+
+Offline backup storage refers to data backups that are kept disconnected from the company’s daily-use network, except for short periods during the backup process. This reduces the risk of data loss from ransomware or other cyberattacks.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+### 3. Does your organization perform periodic recovery tests?
+
+Recovery tests validate the organization’s ability to restore systems and data effectively and within required timeframes, ensuring readiness for real-world disruptions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+
+
+## Sensitive Data Management
+
+### 1. Is personal data inventoried within your organization?
+
+An inventory of personal data supports compliance, risk management, and transparency by identifying data sources, storage locations, access permissions, and processing activities.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Does your organization classify personal data according to sensitivity and data types?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Is there a mapping of data flows that includes the processing activities?
+
+Data flow mapping involves identifying how personal data moves through your organization - where it originates, how it is processed, stored, shared, and ultimately disposed of - to ensure transparency and compliance with privacy obligations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. What tools does your organization use to protect sensitive data?
+
+Technical tools should be used to safeguard sensitive data against unauthorized access, loss, or disclosure throughout its lifecycle.
+
+Type: Multi
+
+- A - Network segmentation for sensitive data
+- B - Encryption of data communication (in transit)
+- C - Encryption of databases and repositories (at rest)
+- D - Data Leak Prevention (DLP)
+- E - Logging and monitoring of data transactions
+- F- Sensitive logs access restriction
+- G - Encryption of data that is saved on removable media
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+### 5. Do you collect only the minimum necessary personal data required for your organization's operations?
+
+Data minimization means collecting only the personal information needed for a specific, clearly defined purpose, and avoiding excessive or irrelevant data collection.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Can your organization de-identify or anonymize personal data when required?
+
+This refers to methods that remove or mask identifiable information so that individuals cannot be directly or indirectly identified from the data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 7. Is internal use of personal data restricted?
+
+This means personal data is not freely accessible across the organization and is only used for legitimate business needs by individuals with appropriate access rights.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 8. Are inaccuracies in personal data identified and corrected during collection, use, or processing?
+
+This refers to ensuring personal data is validated and corrected at every relevant point in its lifecycle to maintain integrity and reliability.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 9. Is personal data reviewed and validated for accuracy throughout all stages of processing?
+
+This refers to ensuring that personal data is complete, current, and correct during collection, storage, usage, and sharing.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Is personal data kept only for as long as it is needed?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Does your organization comply with regulated data retention and deletion policies based on applicable legal or contractual requirements?
+
+These policies govern how long data is retained and the method by which it is securely deleted, depending on relevant laws, regulations, or contractual obligations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 12. Is personal data stored and processed exclusively in geographic regions permitted by applicable laws or contractual obligations?
+
+This includes ensuring data residency and transfer restrictions are met, such as limiting storage to specific countries or regions based on privacy regulations or customer agreements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 13. Can personal data be exported outside your organization or to external systems or locations?
+
+This refers to the ability to extract personal data from internal systems, whether manually or automatically, for purposes such as sharing with third parties, backups, or analysis.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Personal Data Use
+
+### 1. Do users need to provide permission before their personal data is used by your organization?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Are disclosures of personal information documented and communicated to the data subject?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Can users choose whether or not to give their permission for their personal information to be used?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Can people withdraw their permission for their personal data to be used?
+
+Withdrawal of consent must be as easy as giving it and should not negatively affect the individual. Systems should support timely and complete revocation of use.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Can users choose not to have their personal data sold?
+
+This refers to giving users the ability to opt out of the sale of their personal information, typically through a clear and accessible mechanism.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Can individuals request to erase their personal data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Generative AI Use
+
+### 1. Does your organization keep an inventory of all generative AI tools currently in use?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Are employees required to receive approval before using any AI tools or platforms?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Are AI security and privacy controls included in the company's cybersecurity program?
+
+Type: Single
+
+Cybersecurity controls for AI systems should be implemented to protect data and ensure the integrity of AI models and processes.
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization prevent employees from entering sensitive or private data into consumer generative AI products?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Does your organization educate employees about approved AI tools and the dangers of unapproved or malicious AI tools?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+---`,
+  general: `
+## Governance and Risk Management
+
+### 1. Is there a designated individual who is accountable for cybersecurity within your organization?
+
+This refers to a formally assigned role responsible for overseeing the organization's cybersecurity posture and related decisions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Does your organization's management define roles and responsibilities for information security-related issues?
+
+This includes assigning responsibility for decision-making, oversight, and execution of security-related tasks across relevant business units.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Does your organization have a set of documented cybersecurity policies?
+
+This refers to formally defined policies that establish expectations for protecting systems, data, and services across the organization.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization review and approve its cybersecurity policies on an annual base?
+
+This refers to a formal process by which cybersecurity policies are evaluated and approved by responsible parties to ensure continued relevance and effectiveness.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Does your organization develop and follow a prioritized cybersecurity plan?
+
+This refers to the creation and execution of a structured plan that ranks cybersecurity activities based on risk, impact, or business relevance.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Has your organization established a cyber security risk management model?
+
+Risk management refers to identifying, prioritizing, mitigating, and monitoring risks that could affect business operations or lead to compliance violations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 7. Does your organization perform an annual risk assessment?
+
+A recurring risk assessment helps identify and evaluate evolving threats, vulnerabilities, and business impacts in a structured and timely manner.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 8. Does your organization maintain a risk remediation plan for all relevant risks and track its execution?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 9. Has your organization established effective methods for sharing cybersecurity information with relevant internal and external parties?
+
+Communication methods may include email, intranet portals, team meetings, company newsletters, internal social media, or training sessions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Are all third-parties obligated to notify the company in case of newly found security vulnerabilities or infrastructure breach?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Do you currently hold any valid third-party security certifications or attestations for the following frameworks?
+
+Holding valid, recognized security certifications or attestations demonstrates alignment with industry best practices and provides assurance about an organization’s security posture. Documentation can be uploaded to support selected certifications or attestations.
+
+Type: Multi
+
+- A - ISO 27001
+- B - PCI-DSS
+- C - HIPPA
+- D - SOC 2
+- E - GDPR
+- F - NIS 2
+- G- None
+
+
+
+## People and Process
+
+### 1. Is there a user policy in place that outlines cybersecurity responsibilities and expectations?
+
+This policy should be legally and properly incorporated into the employment contracts of all personnel.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. How does your organization raise employees' cybersecurity awareness?
+
+Cybersecurity awareness efforts may include training programs, simulated attacks, incident response guidance, and acknowledgment of security policies.
+
+Type: Multi
+
+- A - Employees receive awareness training and updates
+- B - Employees are trained to detect and report incidents
+- C - Employees undertake attack simulation exercises
+- D - Training data is collected and stored
+- E - All employees have signed the company's cybersecurity policy
+- F - None of the listed options
+- G - I don't know
+- H - N/A
+
+### 3. Does your organization have specific, role-based cybersecurity awareness training for any of the following groups?
+
+Role-based training should be tailored to the unique responsibilities and risks associated with each group listed.
+
+Type: Multi
+
+- A - Cybersecurity personnel & users with administrative access privileges
+- B - Management personnel
+- C - Software developers
+- D - Physical security personnel
+- E - None of the listed options
+- F - I don't know
+- G - N/A
+
+### 4. Does your organization conduct training for personnel and relevant stakeholders in their contingency roles and responsibilities?
+
+Contingency training ensures that individuals understand their responsibilities during a disruption and are prepared to perform their assigned roles to support continuity and recovery efforts.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 5. Does HR notify IT when an employee is terminated so that access can be revoked?
+
+This refers to coordination between HR and IT to ensure access removal upon employment termination.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+
+
+## Identity and Access Management
+
+### 1. Does your organization enforce Multi-Factor Authentication (MFA) for all external access to assets and services?
+
+Assets may include email accounts, web applications, SaaS platforms, and internet-facing servers that store or process company data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Is Multi-Factor Authentication (MFA) implemented for all privileged accounts in Active Directory?
+
+Privileged accounts in Active Directory should be protected by MFA to reduce the risk of unauthorized access and comply with strong authentication requirements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Do you enforce your organization's password policy across all company-managed assets?
+
+Company assets include laptops, servers, mobile devices, applications, and any systems requiring user authentication.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. By what means can user accounts remotely access your organization's network?
+
+This refers to the technical mechanisms used to enable remote connectivity, such as remote desktop services, VPN solutions, or access controls like multi-factor authentication.
+
+Type: Multi
+
+- A - Using externally exposed Windows Remote Desktop (RDP)
+- B - Using a VPN or a solution that employs a VPN
+- C - Using two factor authentication
+- D - I don't know
+- E - None of the listed options
+- F - N/A
+
+### 5. By what means can your organization's network be remotely connected to user accounts?
+
+Type: Multi
+
+- A - Using externally exposed Windows Remote Desktop (RDP)
+- B - Using a VPN or a solution that employs a VPN
+- C - Using Multi factor authentication
+- D - I don't know
+- E - None of the listed options
+- F - N/A
+
+
+
+## Asset and Data Management
+
+### 1. Does your organization map critical processes and the assets that support them?
+
+Mapping critical processes and their supporting assets helps identify the essential components needed to maintain business operations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 2. Are your organization’s assets identified and inventoried?
+
+Asset identification and inventory involves maintaining an up-to-date record of all assets that support information processing, including hardware, software, data, and people.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Are your organization’s assets handled securely?
+
+Secure asset handling includes procedures for managing, tracking, and disposing of hardware, software, and removable media to prevent unauthorized access or loss of sensitive information.
+
+Type: Multi
+
+- A - Procedures for handling assets are well defined and documented
+- B - Unauthorized hardware and software assets are removed
+- C - Assets leaving company premises are tracked and protected
+- D - Obsolete software is handled
+- E - Obsolete hardware is handled
+- F - Safeguard removable media containing sensitive information and encrypt its data
+- G - I don't know
+- H - None of the listed options
+- J - N/A
+
+### 4. What processes does your organization use to protect sensitive data?
+
+Sensitive data should be protected through appropriate technical and organizational measures to reduce the risk of unauthorized access, disclosure, or loss.
+
+Type: Multi
+
+- A - Discovery and classification
+- B - Information labeling protocols
+- C - Access limitation to network folders and shared resources
+- D - Access limitation to specific user groups
+- E - Prohibiting file sharing from company workstation
+- F - Restricting outgoing and incoming data
+- G - Signing confidentiality and nondisclosure agreements
+- H - Restricting the use of removable storage devices in external systems
+- I - Limit and manage the publishing of information to the public
+- J - I don't know
+- K - None of the listed options
+- L - N/A
+
+### 5. Does your organization maintain an inventory of all third-parties and the information regarding their access to company systems or data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Protection
+
+### 1. Are internet-facing firewall used to protect your organization's on-premises networks?
+
+This refers to the use of perimeter firewalls to filter and control inbound and outbound traffic between internal networks and the internet.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Please select all network devices protection methods used by your company **at your hosted network.**
+
+Network devices include for example firewalls and switches
+
+Type: Multi
+
+- A - Only necessary ports are exposed
+- B - Firewalls are hardened
+- C - Regular patching
+- D - Firewall logs are stored in a different network segment
+- E - High-severity firewall alerts are monitored
+- F - Hardware is securely stored, physically accessible only to authorized personnel
+- G - Logs are continuously monitored
+- H - I don't know
+- I - None of the options listed
+- J - N/A
+
+### 3. How does your organization secure your Wi-Fi access?
+
+This refers to the application of physical, configuration, and encryption controls that reduce the risk of unauthorized access to the wireless network.
+
+Type: Multi
+
+- A - The Wi-Fi router is physically located at a secure location
+- B - The default login and password have been changed
+- C - The default network name (SSID) has been changed
+- D - Firmware is updated regularly
+- E - Only WPA2/3 encryption is used
+- F - An internal firewall is activated
+- G - WPS and DHCP are disabled
+- H - User authentication is required to access the Wi-Fi network
+- I - I don't know
+- J - None of the listed options
+- K - N/A
+
+### 4. Which of the following tools and techniques are implemented to protect your organization’s on-premises servers?
+
+This refers to security controls applied at the server level to reduce the risk of compromise, unauthorized access, or service disruption.
+
+Type: Multi
+
+- A - Antivirus and/or antimalware protection
+- B - Advanced Endpoint Protection (EDR)
+- C - Periodic OS patching for OS supported servers
+- D - Periodic application patching
+- E - Account default credentials are modified
+- F - Disabling of unnecessary services
+- G - User lockout after several failed login attempts
+- H - Strong password access protection
+- I - Limited access for admins only
+- J - Server communication protection
+- K - Host-based firewall
+- L - Disable autorun and autoplay services
+- M - Anti-malware scanning of connected removable media
+- N - Only approved software is installed
+- O - I don't know
+- P - None of the listed options
+- Q - N/A
+
+### 5. Which security controls are used to protect your organization's workstations?
+
+Type: Multi
+
+- A - Up-To-Date AntiMalware (AntiVirus)
+- B - A workstation firewall
+- C - A workstation inactivity logout
+- D - Advanced endpoint protection
+- E - Automatic OS updates
+- F - I don't know
+- G - N/A
+
+### 6. What measures are taken to protect mobile devices with access to company data?
+
+Such measures may include identification and authentication, configuration management, and the implementation of mandatory protective software.
+
+Type: Multi
+
+- A - Applying security measures on mobile devices
+- B - Secure workspace for work-related applications on mobile devices
+- C - I don't know
+- D - None of the listed options
+- E - N/A
+
+### 7. Does your organization enforce a remote wipe capability for lost or stolen devices, or when employees leave the organization?
+
+Remote wipe capabilities enable the organization to delete sensitive data from devices to reduce the risk of unauthorized access if the device is lost, stolen, or no longer in use due to employee offboarding.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 8. Which of the following incoming email configurations are applied to the email service?
+
+Type: Multi
+
+- A - Anti-spam
+- B - Anti-malware
+- C - Check for spoofing protection - DMARC/DKIM/SPF
+- D - I don't know
+- E - None of the options listed
+- F - N/A
+
+### 9. Which measures are implemented to control physical access to your organization's premises?
+
+Physical access control measures protect your organization’s facilities by restricting and monitoring who can enter, especially into sensitive or secure areas.
+
+Type: Multi
+
+- A - An up-to-date list of individuals authorized to enter your premises
+- B - Physical access controls at all entrance points
+- C - All visitors are recorded upon entry
+- D - Secure areas are protected
+- E - Delivery and loading area protection
+- F - Surveillance systems are physically secure and part of a segregated network
+- G - Visitors deposit personal devices before entering secure areas
+
+
+
+## Detection and Response
+
+### 1. Do you log all remote access to company assets?
+
+These logs can help to detect abnormal remote-user behaviour.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Does your organization use a SIEM or any other centralized log monitoring solution?
+
+This refers to the use of software platforms that aggregate and analyze log data from multiple sources to support security monitoring and incident detection.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 3. What tools and procedures are applied to detect unauthorized access attempts to your organization’s assets and resources?
+
+Assets may include data folders, email accounts, applications, and other systems containing business or personal information.
+
+Type: Multi
+
+- A - Account lock following consecutive, invalid login attempts
+- B - Idle remote sessions are terminated after a defined period of inactivity
+- C - Access to information and application functions is restricted
+- D - The use of utility programs with system-overriding and application-control capabilities is restricted
+- E - I don't know
+- F - None of these listed options
+- G - N/A
+
+### 4. How do you respond to software vulnerabilities?
+
+This includes activities to detect, evaluate, communicate, and resolve software vulnerabilities throughout the development and operational lifecycle.
+
+Type: Multi
+
+- A - Identify and address vulnerabilities on an ongoing basis
+- B - Analyze vulnerabilities to identify their root cause
+- C - Assess, prioritize, and remediate vulnerabilities
+- D - Manage vulnerability disclosure policy
+- E - I don't know
+- F - None of the listed options
+- G - N/A
+
+### 5. Does your organization have a vulnerability management program?
+
+Vulnerability management comprises: the **documenting** of vulnerabilities, **prioritizing** them by severity, and undertaking **remediation** efforts in alignment with the plan.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. What type of penetration testing does your organization conduct?
+
+Where a vulnerability scan is an automated, high-level test that looks for and reports potential vulnerabilities, a penetration test is a detailed hands-on security test by a real person that tries to detect and exploit weaknesses in your system.
+
+Type: Multi
+
+- A - External PT
+- B - Internal PT
+- C - Business-critical web applications PT
+- D - Security devices PT
+- E - I don't know
+- F - None of the listed options
+- G - N/A
+
+### 7. Which tools and procedures does your organization use to prepare for a cybersecurity incident?
+
+Preparation includes documented plans, assigned roles, technical inventories, or other measures that support readiness before an incident occurs.
+
+Type: Multi
+
+- A - An incident response plan
+- B - Incident response practice sessions
+- C - Predefined incident response roles within the company
+- D - Engagement of a third-party IR team
+- E - Employee incident awareness training
+- F - Management commitment to the company's IR plan
+- G - Documented network topology and asset inventory
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+
+
+## Resilience
+
+### 1. Does the backup process include routinely backing up company servers, including configuration and data from on-premises and cloud servers?
+
+Servers may include virtual or physical infrastructure used for hosting applications, storing data, or supporting internal operations, whether deployed on-premises or via cloud services.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - The company doesn't use servers
+- D - I don't know
+
+### 2. Does your organization maintain a separate offline storage for data backup?
+
+Offline backup storage refers to data backups that are kept disconnected from the company’s daily-use network, except for short periods during the backup process. This reduces the risk of data loss from ransomware or other cyberattacks.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+### 3. Does your organization perform periodic recovery tests?
+
+Recovery tests validate the organization’s ability to restore systems and data effectively and within required timeframes, ensuring readiness for real-world disruptions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+
+
+## Generative AI Use
+
+### 1. Does your organization keep an inventory of all generative AI tools currently in use?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Are employees required to receive approval before using any AI tools or platforms?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Are AI security and privacy controls included in the company's cybersecurity program?
+
+Type: Single
+
+Cybersecurity controls for AI systems should be implemented to protect data and ensure the integrity of AI models and processes.
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization prevent employees from entering sensitive or private data into consumer generative AI products?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Does your organization educate employees about approved AI tools and the dangers of unapproved or malicious AI tools?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+---`,
+  saas: `## Governance and Risk Management
+
+### 1. Is there a designated individual who is accountable for cybersecurity within your organization?
+
+This refers to a formally assigned role responsible for overseeing the organization's cybersecurity posture and related decisions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Does your organization's management define roles and responsibilities for information security-related issues?
+
+This includes assigning responsibility for decision-making, oversight, and execution of security-related tasks across relevant business units.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Does your organization have a set of documented cybersecurity policies?
+
+This refers to formally defined policies that establish expectations for protecting systems, data, and services across the organization.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization review and approve its cybersecurity policies on an annual base?
+
+This refers to a formal process by which cybersecurity policies are evaluated and approved by responsible parties to ensure continued relevance and effectiveness.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. Has your organization established a cyber security risk management model?
+
+Risk management refers to identifying, prioritizing, mitigating, and monitoring risks that could affect business operations or lead to compliance violations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 6. Does your organization perform an annual risk assessment?
+
+A recurring risk assessment helps identify and evaluate evolving threats, vulnerabilities, and business impacts in a structured and timely manner.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 7. Has a cybersecurity assessment been conducted for each item to evaluate its cybersecurity posture and provide a recommendation?
+
+A cybersecurity assessment evaluates the posture of each item or component through a risk-based approach. It should be carried out independently and incorporate all available evidence, tools, and contextual information. The output is a documented report that includes a recommendation based on the results. This applies where your organization is responsible for evaluating items or components prior to approval, deployment, or integration.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 8. Do you have processes for selecting and evaluating outsourcing vendors based on their security capabilities, track record, and industry standard compliance?
+
+This refers to formal procedures or criteria for vetting third-party vendors involved in outsourced software development, focusing on their security qualifications, past performance, and adherence to recognized standards.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 9. Do you have processes in place to identify and manage risks associated with outsourced development, including risk assessments and mitigation strategies?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 10. Does your organization develop and follow a prioritized cybersecurity plan?
+
+This refers to the creation and execution of a structured plan that ranks cybersecurity activities based on risk, impact, or business relevance.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Does your organization maintain a risk remediation plan for all relevant risks and track its execution?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 12. Has your organization developed a data classification framework aligned with its risk tolerance and regulatory requirements?
+
+A data classification framework organizes information into categories based on sensitivity and criticality to guide appropriate handling, storage, and access controls.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 13. Do you have measures in place to protect your company's intellectual property when working with outsourcing vendors?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 14. Has your organization defined minimum security requirements for cloud services based on its risk tolerance and regulatory requirements?
+
+Establishing defined security requirements ensures cloud services meet organizational risk, compliance, and data protection expectations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 15. Has your organization defined a clear process for users to request approval for new cloud services?
+
+A defined approval process for new cloud services helps prevent unauthorized usage, supports standardization, and ensures new services meet security and compliance requirements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 16. Has your organization established effective methods for sharing cybersecurity information with relevant internal and external parties?
+
+Communication methods may include email, intranet portals, team meetings, company newsletters, internal social media, or training sessions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 17. Are all third-parties obligated to notify the company in case of newly found security vulnerabilities or infrastructure breach?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 18. Do outsourcing vendors adhere to data protection regulations and privacy requirements applicable to your organization?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 19. Has your organization verified that all SaaS service providers comply with data protection regulations applicable to the types of data your organization stores (e.g., GDPR, PCI DSS)?
+
+Verification may involve reviewing the provider’s compliance statements, audit results, or contractual assurances related to relevant data protection regulations based on the nature of the data handled.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - Only those holding company sensitive data
+- E - I don't know
+- F - N/A
+
+### 20. Does your organization regularly review the cloud provider's certifications, compliance reports, and external audits?
+
+Ongoing review of third-party adherence to cybersecurity standards such as SOC 2 or ISO 27001 helps ensure the provider maintains appropriate security controls and regulatory compliance.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 21. Do you currently hold any valid third-party security certifications or attestations for the following frameworks?
+
+Holding valid, recognized security certifications or attestations demonstrates alignment with industry best practices and provides assurance about an organization’s security posture. Documentation can be uploaded to support selected certifications or attestations.
+
+Type: Multi
+
+- A - ISO 27001
+- B - PCI-DSS
+- C - HIPPA
+- D - SOC 2
+- E - GDPR
+- F - NIS 2
+- G - None
+
+
+
+## People and Processes
+
+### 1. Is there a user policy in place that outlines cybersecurity responsibilities and expectations?
+
+This policy should be legally and properly incorporated into the employment contracts of all personnel.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. How does your organization raise employees' cybersecurity awareness?
+
+Cybersecurity awareness efforts may include training programs, simulated attacks, incident response guidance, and acknowledgment of security policies.
+
+Type: Multi
+
+- A - Employees receive awareness training
+- B - Employees are trained to detect and report incidents
+- C - Employees undertake attack simulation exercises
+- D - Training data is collected and stored
+- E - All employees have signed the company's cybersecurity policy
+- F - None of the listed options
+- G - I don't know
+- H - N/A
+
+### 3. Does your organization have specific, role-based cybersecurity awareness training for any of the following groups?
+
+Role-based training should be tailored to the unique responsibilities and risks associated with each group listed.
+
+Type: Multi
+
+- A - Cybersecurity personnel & users with administrative access privileges
+- B - Management personnel
+- C - Software developers
+- D - Physical security personnel
+- E - None of the listed options
+- F - I don't know
+- G - N/A
+
+### 4. Does your organization outsource any of your software development activities?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 5. Does your organization provide outsourced developers with appropriate security training and awareness programs aligned with your company's security policies and standards?
+
+Security training should ensure outsourced developers understand company-specific security expectations, practices, and compliance obligations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 6. Does your organization conduct training for personnel and relevant stakeholders in their contingency roles and responsibilities?
+
+Contingency training ensures that individuals understand their responsibilities during a disruption and are prepared to perform their assigned roles to support continuity and recovery efforts.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 7. Does HR notify IT when an employee is terminated so that access can be revoked?
+
+This refers to coordination between HR and IT to ensure access removal upon employment termination.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 8. Does your organization conduct periodical security assessments of all company vendors and service providers?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Identity and Access Management
+
+### 1. Does your organization enforce Multi-Factor Authentication (MFA) for all external access to assets and services?
+
+Assets may include email accounts, web applications, SaaS platforms, and internet-facing servers that store or process company data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Has your organization implemented Single Sign-On (SSO) for all cloud services that support it?
+
+Implementing SSO simplifies access and enhances security by requiring a single set of credentials and enabling centralized identity management..
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - Only those holding company sensitive data
+- E - I don't know
+- F - N/A
+
+### 3. Is Multi-Factor Authentication (MFA) implemented for all privileged accounts in Active Directory?
+
+Privileged accounts in Active Directory should be protected by MFA to reduce the risk of unauthorized access and comply with strong authentication requirements.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Do you enforce your organization's password policy across all company-managed assets?
+
+Company assets include laptops, servers, mobile devices, applications, and any systems requiring user authentication.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 5. What are the technical requirements defined in your organization's password policy?
+
+This refers to specific enforcement rules - such as length, complexity, rotation frequency, and handling practices - applied to ensure secure password usage.
+
+Type: Multi
+
+- A - At least 8 characters for MFA accounts and 14 for non-MFA accounts
+- B - A combination of letters, symbols, and numbers
+- C - Password rotation aligned with best practice, risk, or compliance (e.g., every 6-12 months)
+- D - Initial default passwords must be changed on first login
+- E - Passwords are never delivered to users via email
+- F - Limit user password change to once per data (minimal password age)
+- G - Limit use reuse of old passwords (password history) to 20 last known
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+### 6. What requirements are included in the password policy sent to employees?
+
+These requirements typically guide employees on password security practices, including creation, handling, and sharing of credentials.
+
+Type: Multi
+
+- A - Passwords are never kept in files without encryption
+- B - Not to write down passwords on paper notes
+- C - Not to share passwords with other employees
+- D - Passwords should not be sent in emails
+- E - Not to use the same password for different accounts or apps
+- F - Guidance on how to create strong passwords
+- G - Passwords and secrets are cryptographically protected
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+### 7. Does your organization have a formal policy and management process to ensure secure handling, storage, and lifecycle management of passwords and other confidential authentication information?
+
+This includes how passwords and authentication secrets are created, stored, protected, and eventually retired or destroyed in alignment with secure practices.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 8. By what means can user accounts remotely access your organization's network?
+
+This refers to the technical mechanisms used to enable remote connectivity, such as remote desktop services, VPN solutions, or access controls like multi-factor authentication.
+
+Type: Multi
+
+- A - Using externally exposed Windows Remote Desktop (RDP)
+- B - Using a VPN or a solutions that employs a VPN
+- C - Using two factor authentication
+- D - I don't know
+- E - None of the listed options
+- F - N/A
+
+### 9. By what means can your organization's network be remotely connected to user accounts?
+
+Type: Multi
+
+- A - Using externally exposed Windows Remote Desktop (RDP)
+- B - Using a VPN or a solutions that employs a VPN
+- C - Using Multi factor authentication
+- D - I don't know
+- E - None of the listed options
+- F - N/A
+
+### 10. Has your organization adopted Zero Trust Network Access (ZTNA) principles and technologies for securing access to cloud resources?
+
+ZTNA enforces strict identity verification, continuous monitoring, and least privilege access to minimize risk when accessing cloud services.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Asset and Data Management
+
+### 1. Does your organization map critical processes and the assets that support them?
+
+Mapping critical processes and their supporting assets helps identify the essential components needed to maintain business operations.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 2. Are your organization’s assets identified and inventoried?
+
+Asset identification and inventory involves maintaining an up-to-date record of all assets that support information processing, including hardware, software, data, and people.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 3. Does your organization maintain an up-to-date inventory of all cloud services used, including details such as the provider, service type, and responsible department?
+
+Maintaining a detailed inventory of cloud services ensures visibility, supports risk management, and aids compliance by identifying ownership and service scope.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 4. Does your organization maintain an inventory of all third-parties and the information regarding their access to company systems or data?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+
+
+## Protection
+
+### 1. Are internet-facing firewall used to protect your organization's on-premises networks?
+
+This refers to the use of perimeter firewalls to filter and control inbound and outbound traffic between internal networks and the internet.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Please select all network devices protection methods used by your company **at your hosted network.**
+
+Network devices include for example firewalls and switches
+
+Type: Multi
+
+- A - Only necessary ports are exposed
+- B - Firewalls are hardned
+- C - Regular patching
+- D - Firewall logs are stored in a different networks segment
+- E - High-severity firewall alerts are monitored
+- F - Hardware is securely stored, physically accessible to authorized personnel only
+- G - Logs are continuously monitored
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+### 3. How does your organization secure your Wi-Fi access?
+
+This refers to the application of physical, configuration, and encryption controls that reduce the risk of unauthorized access to the wireless network.
+
+Type: Multi
+
+- A - The Wi-Fi router is physically located at a secure location
+- B - The default login and password have been changed
+- C - The default network name (SSID) has been changed
+- D - Firmware is update regularly
+- E - Only WPA2/3 encryption is used
+- F - An internal firewall is activated
+- G - WPS and DHCP are disabled
+- H - User authentication is required to access the Wi-Fi network
+- I - I don't know
+- J - None of the listed options
+- K - N/A
+
+### 4. Which security controls are used to protect your organization's workstations?
+
+Type: Multi
+
+- A - Up-To-Date AntiMalware (AntiVirus)
+- B - A workstation firewall
+- C - A workstation inactivity lockout
+- D - Advanced endpoint protection
+- E - Automatic OS updates
+- F - I don't know
+- G - N/A
+
+### 5. Which of the following tools and techniques are implemented to protect your organization’s on-premises servers?
+
+This refers to security controls applied at the server level to reduce the risk of compromise, unauthorized access, or service disruption.
+
+Type: Multi
+
+- A - Antivirus and/or antimalware protection
+- B - Advanced Endpoint Protection (EDR)
+- C - Periodic OS patching for OS supported servers
+- D - Periodic application patching
+- E - Account default credentials are modified
+- F - Disabling of unnecessary services
+- G - User lockout after several failed login attempts
+- H - Strong password access protection
+- I - Limited access for admins only
+- J - Server communication protection
+- K - Host-based firewall
+- L - Disable autorun and autoplay services
+- M - Anti-malware scanning of connected removeable media
+- N - Only approved software is installed
+- O - I don't know
+- P - None of the listed options
+- Q - N/A
+
+### 6. What measures are taken to protect mobile devices with access to company data?
+
+Such measures may include identification and authentication, configuration management, and the implementation of mandatory protective software.
+
+Type: Multi
+
+- A - Applying security measures on mobile devices
+- B - Secure workspace for work-related applications
+- C - I don't know
+- D - None of the options listed
+- E - N/A
+
+### 7. Does your organization enforce a remote wipe capability for lost or stolen devices, or when employees leave the organization?
+
+Remote wipe capabilities enable the organization to delete sensitive data from devices to reduce the risk of unauthorized access if the device is lost, stolen, or no longer in use due to employee offboarding.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 8. Are all cloud services configured using security best practices?
+
+Security best practices include disabling unused services, enforcing strong authentication, enabling encryption, and applying least privilege access.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 9. Has your organization deployed a CASB or SASE solution to secure the use of cloud services and applications across its environment?
+
+**Cloud Access Security Broker (CASB)** an extra security layer between users and cloud service providers, that applies security policies to applications/devices, while continuing to monitor them. **Secure Access Service Edge (SASE)** a cloud-native architecture that integrates wide area networking with various security functions, offering a single cloud service to provide secure access to applications and data.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - Only for services that handle sensitive company data
+- E - I don't know
+- F - N/A
+
+### 10. Has your organization established procedures for blocking and removing unauthorized cloud services?
+
+Procedures for addressing unauthorized cloud services help reduce shadow IT risks, enforce cloud usage policies, and support security monitoring and response.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 11. Are APIs used by your organization secured through proper authentication, authorization, rate limiting, input validation, and monitoring?
+
+Securing APIs helps prevent unauthorized access, abuse, and injection attacks, while enabling effective oversight and control over data and service interactions.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 12. Has your organization implemented security controls for containerized applications and microservices, including vulnerability scanning, image signing, and runtime protection?
+
+Security controls for containers and microservices help prevent the deployment of vulnerable images, verify the integrity of application code, and protect workloads during runtime from unauthorized or malicious activity.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 13. What processes does your organization use to protect sensitive data?
+
+Sensitive data should be protected through appropriate technical and organizational measures to reduce the risk of unauthorized access, disclosure, or loss.
+
+Type: Multi
+
+- A - Discovery and classification
+- B - Information labeling protocols
+- C - Access limitation to network folders and shared resources
+- D - Access limitation to specific users and groups
+- E - Prohibiting file sharing from company workstation
+- F - Restricting outgoing and incoming data
+- G - Signing confidentiality or nondisclosure agreements
+- H - Restricting the use of removeable storage devices in external systems
+- I - Limit and manage the publishing of information to the public
+- J - I don't know
+- K - None of the listed options
+- L - N/A
+
+### 14. What tools does your organization use to protect sensitive data?
+
+Technical tools should be used to safeguard sensitive data against unauthorized access, loss, or disclosure throughout its lifecycle.
+
+Type: Multi
+
+- A - Network segmentation for sensitive data
+- B - Encryption of data communication
+- C - Encryption of databases and repositories (at rest)
+- D - Data Leak Prevention (DLP)
+- E - Logging and monitoring of data transactions
+- F - Sensitive logs access restriction
+- G - Encryption of data that is saved on removeable media
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+### 15. Does your organization implement appropriate access controls and security measures based on data classification levels?
+
+Access controls and security measures should be tailored to the sensitivity level of the data, ensuring that higher-risk data receives stronger protection.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+### 16. Which of the following incoming email configurations are applied to the email service?
+
+Type: Multi
+
+- A - Anti-spam
+- B - Anti-malware
+- C - Check for spoofing protection - DMARC/DKIM/SPF
+- D - I don't know
+- E - None of the options listed
+- F - N/A
+
+### 17. Which measures are implemented to control physical access to your organization's premises?
+
+Physical access control measures protect your organization’s facilities by restricting and monitoring who can enter, especially into sensitive or secure areas.
+
+Type: Multi
+
+- A - An up-to-date list of individuals authorized to enter your premises
+- B - Physical access controls at all entrance points
+- C - All visitors are recorded upon entry
+- D - Secure areas are protected
+- E - Delivery and loading area protection
+- F - Surveillance systems are physically secure and part of a segregated network
+- G - Visitors deposit personal devices before entering secure areas
+- H - I don't know
+- I - No special measures
+- J - N/A
+
+### 18. Are your organization’s assets handled securely?
+
+Secure asset handling includes procedures for managing, tracking, and disposing of hardware, software, and removable media to prevent unauthorized access or loss of sensitive information.
+
+Type: Multi
+
+- A - Procedures for handling assets are well defined and documented
+- B - Unauthorized hardware and software assets are removed
+- C - Assets leaving company premises are tracked and protected
+- D - Obsolete software is handled
+- E - Obsolete hardware is handled
+- F - Safeguard removable media containing sensitive information and encrypt its data
+- G -  I don't know
+- H - None of the listed options
+-  I - N/A
+
+
+
+## Detection and Response
+
+### 1. Do you log all remote access to company assets?
+
+These logs can help to detect abnormal remote-user behavior.
+
+Type: Single
+
+- A - Yes
+- B -  No
+- C -  I don't know
+- D - N/A
+### 2. Does your organization use a SIEM or any other centralized log monitoring solution?
+
+This refers to the use of software platforms that aggregate and analyze log data from multiple sources to support security monitoring and incident detection.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C -  Partially
+- D - I don't know
+- E - N/A
+
+### 3. What tools and procedures are applied to detect unauthorized access attempts to your organization’s assets and resources?
+
+Assets may include data folders, email accounts, applications, and other systems containing business or personal information.
+
+Type: Multi
+
+- A - Account lock following consecutive, invalid login attempts
+- B - Idle remote sessions are terminated after a defined period of inactivity
+- C -  Access to information and application functions is restricted
+- D - The use of utility programs with system-overriding and application-control capabilities is restricted
+- E - I don't know
+- F - None of the listed options
+- G - N/A
+
+### 4. How do you respond to software vulnerabilities?
+
+This includes activities to detect, evaluate, communicate, and resolve software vulnerabilities throughout the development and operational lifecycle.
+
+Type: Multi
+
+- A - Identify and address vulnerabilities on an ongoing basis
+- B - Analyze vulnerabilities to identify their root cause
+- C -  Assess, prioritize, and remediate vulnerabilities
+- D - Manage a vulnerability disclosure policy
+- E - I don't know
+- F - None of the options listed
+- G - N/A
+
+### 5. Does your organization have a vulnerability management program?
+
+Vulnerability management comprises: the **documenting** of vulnerabilities, **prioritizing** them by severity, and undertaking **remediation** efforts in alignment with the plan.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C -  Partially
+- D - I don't know
+- E - N/A
+
+### 6. What type of penetration testing does your organization conduct?
+
+Where a vulnerability scan is an automated, high-level test that looks for and reports potential vulnerabilities, a penetration test is a detailed hands-on security test by a real person that tries to detect and exploit weaknesses in your system.
+
+Type: Multi
+
+- A - External PT
+- B - Internal PT
+- C - Business-critical web applications PT
+- D - Security devices PT
+- E - I don't know
+- F - None of the listed options
+- G - N/A
+
+
+
+## Resilience
+
+### 1. Does your organization have a management-approved RPO and RTO for each business-critical process?
+
+**Recovery Point Objective (RPO)** - defines the maximum acceptable amount of data loss following an unplanned data loss incident; measured as the amount of time from a failure occurrence to the last valid backup.**Recovery Time Objective (RTO)** - defines the maximum time it takes to recover systems and be online again from the time of a systems failure.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 2. Does the backup process include routinely backing up company servers, including configuration and data from on-premises and cloud servers?
+
+Servers may include virtual or physical infrastructure used for hosting applications, storing data, or supporting internal operations, whether deployed on-premises or via cloud services.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - The company doesn't use servers
+- D - I don't know
+
+### 3. Does your organization maintain a separate offline storage for data backup?
+
+Offline backup storage refers to data backups that are kept disconnected from the company’s daily-use network, except for short periods during the backup process. This reduces the risk of data loss from ransomware or other cyberattacks.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 4. Does your organization perform periodic recovery tests?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+### 5. Which tools and procedures does your organization use to prepare for a cybersecurity incident?
+
+Preparation includes documented plans, assigned roles, technical inventories, or other measures that support readiness before an incident occurs.
+
+Type: Multi
+
+- A - An incident response plan
+- B - Incident response practice sessions
+- C - Predefined incident response roles within the company
+- D - Engagement of a third-party IR team
+- E - Employee incident awareness training
+- F - Management commitment to the company's IR plan
+- G - Documented network topology and asset inventory
+- H - I don't know
+- I - None of the listed options
+- J - N/A
+
+### 6. Have procedures been developed for communicating the end of cybersecurity support and managing decommissioning?
+
+Procedures should be in place to communicate the end of cybersecurity support to customers and ensure that decommissioning follows documented cybersecurity requirements. These procedures must be implemented and made available to relevant stakeholders to prevent post-support vulnerabilities.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A
+
+
+
+## Software Development
+
+### 1. Has a cybersecurity product development plan been created and maintained for the system development project?
+
+A documented cybersecurity product development plan should define key activities, assign responsibilities, and align with the overall project plan. The plan must be maintained and updated to support cybersecurity throughout the system lifecycle.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 2. Does your organization define security roles and responsibilities within your software development teams?
+
+Clearly defined security roles within development teams help ensure accountability for implementing secure coding practices and managing software-related risks.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A 
+### 3. Have system development responsibilities been clearly assigned and communicated to all relevant parties?
+
+Clear assignment and communication of responsibilities helps ensure accountability and continuity in system development, particularly when roles change.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 4. Does someone assess your software at the design stage to ensure it complies with security requirements?
+
+This refers to evaluating software architecture and design decisions against defined security standards before development begins.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 5. Is your software configured to use its most secure settings by default?
+
+If your software has multiple running modes, it is set, by default, to the most secure one.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A 
+### 6. Are hardening configurations applied in order to secure the software development environment?
+
+Hardening might include the use of 2FA for all software components, strong and restricted authentication, and limiting access to the internet.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 7. Are separate environments maintained for production and non-production systems?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A 
+### 8. Have development, production, and maintenance tools that impact cybersecurity been securely managed to prevent unauthorized access or unintended usage?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A 
+### 9. Do you follow secure coding best practices relevant to the development languages and environment?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 10. Do you perform code reviews and/or code analysis?
+
+Code review means a manual examination of code prior to it being accepted into a production environment. Code analysis means tools that are used to find issues in code, either through an automated tool or a semi-manual process.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 11. Does your organization identify vulnerabilities in executable code so they can be corrected before the software is released?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A 
+### 12. Is code access limited according to the principle of least privilege?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A 
+### 13. Do you verify that the third-party software modules you use comply with your organization's security requirements?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 14. Does your organization use third-party applications or modules to support software development?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 15. Has your organization established and continues to manage an inventory of third-party applications?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 16. Have secured update and configuration procedures been developed to ensure proper management throughout the product lifecycle?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - I don't know
+- D - N/A 
+
+
+## Generative AI Use
+
+### 1. Does your organization keep an inventory of all generative AI tools currently in use?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 2. Are employees required to receive approval before using any AI tools or platforms?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 3. Are AI security and privacy controls included in the company's cybersecurity program?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 4. Does your organization prevent employees from entering sensitive or private data into consumer generative AI products?
+
+Examples include the use of policies or technical controls such as Data Loss Prevention (DLP), secure browser configurations, or Secure Access Service Edge (SASE) tools to restrict or monitor data input into platforms like ChatGPT or other generative AI web services.
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+### 5. Does your organization educate employees about approved AI tools and the dangers of unapproved or malicious AI tools?
+
+Type: Single
+
+- A - Yes
+- B - No
+- C - Partially
+- D - I don't know
+- E - N/A
+
+---`
+};
+
+// ============================================================
+// REPORT DEFINITIONS
+// ============================================================
+const REPORTS = [
+  {
+    id: 'cardholder',
+    name: 'Cardholder Assessment',
+    icon: '\uD83D\uDCB3',
+    description: 'Evaluates a vendor\u2019s security posture regarding payment card data alongside core cybersecurity practices. It unifies security, privacy, and compliance into a single assessment to enable an evaluation of third parties that process, transmit and store payment card data. The assessment provides an industry-aligned method for identifying risks specific to vendors that handle regulated financial information.'
+  },
+  {
+    id: 'sensitive',
+    name: 'Sensitive Data and Privacy Assessment',
+    icon: '\uD83D\uDD12',
+    description: 'Evaluates a vendor\u2019s ability to protect sensitive personal information alongside core cybersecurity practices. It covers security, privacy, and compliance in a single assessment to enable a thorough and consistent evaluation of third parties that process sensitive data. The assessment provides an efficient method for identifying risks specific to vendors operating in privacy-sensitive environments.'
+  },
+  {
+    id: 'saas',
+    name: 'SaaS & Software Vendor Security Assessment',
+    icon: '\u2601\uFE0F',
+    description: 'Evaluates the cybersecurity posture and software development practices of SaaS and software vendors. It assesses how organizations govern security, manage risk, and protect data and applications across the software development lifecycle and operational environments. The assessment provides a clear path for the evaluation of vendor security and resilience across governance, cloud, and software domains.'
+  },
+  {
+    id: 'general',
+    name: 'Cynomi General Security Assessment',
+    icon: '\uD83D\uDEE1\uFE0F',
+    description: 'Evaluates a vendor\u2019s cybersecurity posture across key domains including access controls, asset management, and incident response. It provides a structured approach to third-party risk assessment, covering the essential security practices expected of vendors. The assessment serves as an efficient baseline for evaluating vendors.'
+  }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let selectedReport = null;
+let uploadedFiles = []; // { file, name, size, status, text, error }
+let lastResult = null;
+let lastVendorName = null;
+
+const PROXY_URL = location.protocol === 'file:'
+  ? 'https://project-15qu6.vercel.app/api/proxy'
+  : '/api/proxy';
+const AUTH_ENABLED = location.protocol !== 'file:';
+
+// ============================================================
+// INIT
+// ============================================================
+(function init() {
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const grid = document.getElementById('report-grid');
+  REPORTS.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'report-card';
+    card.id = 'card-' + r.id;
+    card.innerHTML = `
+      <div class="report-card-badge">SELECTED</div>
+      <div class="report-card-icon">${r.icon}</div>
+      <div class="report-card-name">${r.name}</div>
+      <div class="report-card-desc">${r.description}</div>
+    `;
+    card.addEventListener('click', () => selectReport(r.id));
+    grid.appendChild(card);
+  });
+})();
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+}
+
+function selectReport(id) {
+  selectedReport = REPORTS.find(r => r.id === id);
+  document.querySelectorAll('.report-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('card-' + id).classList.add('selected');
+
+  // Small delay for visual feedback then navigate
+  setTimeout(() => {
+    document.getElementById('setup-report-name').textContent = selectedReport.name;
+    showView('setup');
+    updateGenerateBtn();
+  }, 150);
+}
+
+function goBack() {
+  showView('landing');
+}
+
+function startOver() {
+  selectedReport = null;
+  uploadedFiles = [];
+  lastResult = null;
+  document.getElementById('vendor-input').value = '';
+  document.getElementById('file-list').innerHTML = '';
+  document.getElementById('warn-banner').classList.remove('visible');
+  document.getElementById('warn-banner').textContent = '';
+  document.getElementById('file-input').value = '';
+  document.querySelectorAll('.report-card').forEach(c => c.classList.remove('selected'));
+  showView('landing');
+}
+
+// ============================================================
+// FILE HANDLING
+// ============================================================
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.add('dragover');
+}
+function onDragLeave(e) {
+  document.getElementById('dropzone').classList.remove('dragover');
+}
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('dragover');
+  onFilesSelected(e.dataTransfer.files);
+}
+
+async function onFilesSelected(fileList) {
+  for (const file of fileList) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['pdf', 'docx', 'txt'].includes(ext)) continue;
+    if (uploadedFiles.find(f => f.name === file.name)) continue;
+
+    const entry = { file, name: file.name, size: file.size, status: 'parsing', text: '', error: null };
+    uploadedFiles.push(entry);
+    renderFileList();
+
+    try {
+      const text = await parseFile(file, ext);
+      entry.text = text;
+      entry.status = 'ok';
+    } catch(err) {
+      entry.status = 'fail';
+      entry.error = err.message || 'Parse error';
+    }
+    renderFileList();
+    updateGenerateBtn();
+    updateWarnBanner();
+  }
+}
+
+async function parseFile(file, ext) {
+  if (ext === 'txt') {
+    return await file.text();
+  } else if (ext === 'pdf') {
+    const ab = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    let text = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += `[Page ${i}]\n` + content.items.map(item => item.str).join(' ') + '\n';
+    }
+    return text;
+  } else if (ext === 'docx') {
+    const ab = await file.arrayBuffer();
+    const result = await mammoth.extractRawText({ arrayBuffer: ab });
+    return result.value;
+  }
+  throw new Error('Unsupported file type');
+}
+
+function renderFileList() {
+  const list = document.getElementById('file-list');
+  list.innerHTML = '';
+  uploadedFiles.forEach((f, i) => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    const icons = { pdf: '\uD83D\uDCC4', docx: '\uD83D\uDCDD', txt: '\uD83D\uDCCB' };
+    const icon = icons[ext] || '\uD83D\uDCC2';
+    const statusHtml = f.status === 'ok'
+      ? `<span class="status-ok">\u2713 Parsed</span>`
+      : f.status === 'fail'
+      ? `<span class="status-fail">\u2717 Failed</span>`
+      : `<span class="status-pending">\u23F3 Parsing\u2026</span>`;
+    const item = document.createElement('div');
+    item.className = 'file-item';
+    item.innerHTML = `
+      <div class="file-icon">${icon}</div>
+      <div class="file-info">
+        <div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="file-size">${formatSize(f.size)}${f.error ? ' — ' + esc(f.error) : ''}</div>
+      </div>
+      <div class="file-status">${statusHtml}</div>
+      <button class="file-remove" title="Remove" onclick="removeFile(${i})">\u00D7</button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function removeFile(i) {
+  uploadedFiles.splice(i, 1);
+  renderFileList();
+  updateGenerateBtn();
+  updateWarnBanner();
+}
+
+function updateWarnBanner() {
+  const failed = uploadedFiles.filter(f => f.status === 'fail');
+  const banner = document.getElementById('warn-banner');
+  if (failed.length > 0) {
+    banner.textContent = '\u26A0\uFE0F The following files could not be parsed and will be skipped: ' +
+      failed.map(f => f.name).join(', ');
+    banner.classList.add('visible');
+  } else {
+    banner.classList.remove('visible');
+  }
+}
+
+function updateGenerateBtn() {
+  const vendorName = document.getElementById('vendor-input').value.trim();
+  const hasOkFiles = uploadedFiles.some(f => f.status === 'ok');
+  const allDoneParsing = uploadedFiles.every(f => f.status !== 'parsing');
+  document.getElementById('generate-btn').disabled =
+    !vendorName || !hasOkFiles || !allDoneParsing;
+}
+
+// ============================================================
+// GENERATION
+// ============================================================
+async function generate() {
+  const vendorName = document.getElementById('vendor-input').value.trim();
+  lastVendorName = vendorName;
+  const okFiles = uploadedFiles.filter(f => f.status === 'ok');
+  if (!vendorName || okFiles.length === 0) return;
+
+  showView('loading');
+  setLoadingStatus('Extracting documents\u2026', 'Preparing vendor documentation for analysis.');
+
+  const docsBlock = okFiles.map(f =>
+    `=== DOCUMENT: ${f.name} ===\n${f.text}\n=== END DOCUMENT ===`
+  ).join('\n\n');
+
+  const today = new Date().toISOString().split('T')[0];
+
+  setLoadingStatus('Analyzing with AI\u2026', 'Sending to assessment engine. This may take up to a minute.');
+
+  const systemPrompt = `You are a cybersecurity analyst completing a vendor risk assessment. Your findings will be reviewed by CISOs and IT Directors who need precise, well-reasoned, and verifiable answers to make informed vendor decisions. You will be given a set of assessment questions and the full extracted text of vendor documentation (security policies, SOC 2 reports, pen test summaries, compliance certificates, and similar documents). Page numbers are embedded in the document text as [Page N] markers.
+
+For each question:
+1. Select the most accurate answer choice(s) based solely on the provided documents.
+2. Write a 2–4 sentence note in plain, conversational English that explains what in the vendor's documents led to your answer. The audience is CISOs and IT Directors, but the note should also make sense to a non-technical reader. These notes are used to fact-check the answer, not to read like an academic paper.
+3. Name the source document naturally in the sentence rather than appending parenthetical citations. Do NOT use formats like "(Security Policy v2.pdf, p. 14)", do NOT list section numbers like "Section 12.5", and do NOT write in a citation-heavy academic style. Instead, weave the document name into the prose. Good example: "The Information Security Policy Manual requires suppliers to follow applicable laws and to maintain an information security program meeting industry best practices, and the AI Software Development Policy adds that third-party AI vendors must comply with GDPR, CCPA, and ISO 27001." Bad example: "Section 12.5 (\"Legal and Regulatory Compliance\") requires…  Section 12.2 requires… (2025 Information Security Policy Manual-v2.2, pp. 46–47)."
+4. If you cannot answer a question with confidence beyond reasonable doubt, do NOT select an answer. Instead, flag it for human verification.
+
+Return your response as structured Markdown following this exact format for answered questions:
+
+## [Section Name]
+
+### [Question Text]
+**Answer:** [Selected choice label and text, e.g. "A - Yes" or for multi: "A - ISO 27001, D - SOC 2"]
+**Note:** [2–4 sentence plain-English explanation that names the source document(s) within the prose. No parenthetical citations, no section numbers.]
+
+---
+
+For questions that cannot be answered with confidence, use this format instead:
+
+### [Question Text]
+**Answer:** VERIFICATION REQUIRED
+**Note:** [Plainly state which document the reviewer should check and what to look for, e.g., "The Information Security Policy Manual does not appear to address encryption at rest — the reviewer should look there for any encryption requirements that may have been missed."]
+
+---
+
+Do not include any preamble, summary, or closing remarks. Output only the structured Q&A markdown.`;
+
+  const userMessage = `Vendor Name: ${vendorName}
+Report Type: ${selectedReport.name}
+Date: ${today}
+
+--- ASSESSMENT QUESTIONS ---
+${QUESTION_BANKS[selectedReport.id]}
+
+--- VENDOR DOCUMENTS ---
+${docsBlock}`;
+
+  try {
+    const response = await fetch(PROXY_URL, {
+      method: 'POST',
+      headers: Object.assign(
+        { 'Content-Type': 'application/json' },
+        AUTH_ENABLED ? { 'X-Auth-Token': sessionStorage.getItem('authToken') || '' } : {}
+      ),
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 32000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMessage }]
+      })
+    });
+    if (!response.ok) {
+      if (response.status === 429) { showRateLimitError(60); return; }
+      const errText = await response.text();
+      throw new Error(`API error ${response.status}: ${errText}`);
+    }
+    const data = await response.json();
+    if (!data.content || !data.content[0] || !data.content[0].text) {
+      throw new Error('Unexpected API response format');
+    }
+    lastResult = data.content[0].text;
+    showResults(vendorName, today, data.usage);
+  } catch(err) {
+    showError(err.message);
+  }
+}
+
+function setLoadingStatus(main, sub) {
+  document.getElementById('loading-status').textContent = main;
+  document.getElementById('loading-sub').textContent = sub;
+}
+
+function showResults(vendorName, date, usage) {
+  document.getElementById('results-title').textContent =
+    vendorName + ' — ' + selectedReport.name;
+  let meta = 'Generated ' + date + ' · ' + countQuestions(lastResult) + ' questions answered';
+  if (usage) {
+    meta += ' · ' + usage.input_tokens.toLocaleString() + ' in / ' + usage.output_tokens.toLocaleString() + ' out tokens';
+  }
+  document.getElementById('results-meta').textContent = meta;
+  document.getElementById('error-area').innerHTML = '';
+  document.getElementById('markdown-preview').innerHTML = renderMarkdown(lastResult);
+  showView('results');
+}
+
+function showError(msg) {
+  document.getElementById('results-title').textContent = 'Assessment Error';
+  document.getElementById('results-meta').textContent = '';
+  document.getElementById('markdown-preview').innerHTML = '';
+  document.getElementById('error-area').innerHTML = `
+    <div class="error-box">
+      <div class="error-box-title">\u274C Generation Failed</div>
+      <div class="error-box-msg">${esc(msg)}</div>
+      <button class="retry-btn" onclick="retryGenerate()">&#8635;&nbsp;Retry</button>
+    </div>`;
+  showView('results');
+}
+
+function retryGenerate() {
+  showView('setup');
+  generate();
+}
+
+let rateLimitTimer = null;
+
+function showRateLimitError(seconds) {
+  if (rateLimitTimer) { clearInterval(rateLimitTimer); rateLimitTimer = null; }
+  document.getElementById('results-title').textContent = 'Rate Limit Reached';
+  document.getElementById('results-meta').textContent = '';
+  document.getElementById('markdown-preview').innerHTML = '';
+  document.getElementById('error-area').innerHTML = `
+    <div class="error-box">
+      <div class="error-box-title">&#8987; Rate Limit Reached</div>
+      <div class="error-box-msg">Your API plan allows 30,000 input tokens per minute. Retrying automatically in <strong id="rl-countdown">${seconds}</strong> seconds&hellip;</div>
+      <button class="retry-btn" onclick="cancelAndRetry()">&#8635;&nbsp;Retry Now</button>
+    </div>`;
+  showView('results');
+  let remaining = seconds;
+  rateLimitTimer = setInterval(() => {
+    remaining--;
+    const el = document.getElementById('rl-countdown');
+    if (el) el.textContent = remaining;
+    if (remaining <= 0) { cancelAndRetry(); }
+  }, 1000);
+}
+
+function cancelAndRetry() {
+  if (rateLimitTimer) { clearInterval(rateLimitTimer); rateLimitTimer = null; }
+  generate();
+}
+
+// ============================================================
+// MARKDOWN RENDERER (minimal)
+// ============================================================
+function renderMarkdown(md) {
+  let html = esc(md);
+  // h2
+  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  // h3
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  // bold
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // hr
+  html = html.replace(/^---$/gm, '<hr>');
+  // paragraphs: wrap non-tag lines
+  html = html.split('\n').map(line => {
+    if (!line.trim()) return '';
+    if (line.startsWith('<h') || line.startsWith('<hr')) return line;
+    return '<p>' + line + '</p>';
+  }).join('\n');
+  return html;
+}
+
+// ============================================================
+// DOWNLOAD
+// ============================================================
+function downloadMd() {
+  if (!lastResult) return;
+  const today = new Date().toISOString().split('T')[0];
+  const safeName = (lastVendorName || 'Vendor').replace(/[^a-zA-Z0-9]/g, '');
+  const safeReport = selectedReport.name.replace(/[^a-zA-Z0-9]/g, '');
+  const filename = `${safeName}_${safeReport}_Assessment_${today}.md`;
+  const blob = new Blob([lastResult], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+function countQuestions(md) {
+  return (md.match(/^\*\*Answer:\*\*/gm) || []).length;
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+(function initAuth() {
+  if (!AUTH_ENABLED) { document.getElementById('login-overlay').style.display = 'none'; return; }
+  if (sessionStorage.getItem('authToken')) { document.getElementById('login-overlay').style.display = 'none'; }
+})();
+
+async function submitLogin() {
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('login-error');
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  errEl.textContent = '';
+  if (!username || !password) { errEl.textContent = 'Enter your username and password.'; return; }
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    if (res.ok) {
+      const { token } = await res.json();
+      sessionStorage.setItem('authToken', token);
+      document.getElementById('login-overlay').style.display = 'none';
+    } else {
+      errEl.textContent = 'Invalid username or password.';
+    }
+  } catch {
+    errEl.textContent = 'Unable to reach authentication server.';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
+}
+</script>
+</body>
+</html>
